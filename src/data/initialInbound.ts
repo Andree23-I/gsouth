@@ -1,40 +1,4 @@
 import { InboundDraftRequest } from '../types/inboundLead';
 
-export const INITIAL_INBOUND_REQUESTS: InboundDraftRequest[] = [
-  {
-    id: 'inbound-1',
-    name: 'Mario Esposito',
-    business: 'Pizzeria Bella Napoli Salerno',
-    email: 'mario.esposito@bellanapoli.it',
-    phone: '3334567890',
-    plan: 'Vetrina Smart (59,99€/mese)',
-    date: '2026-11-21',
-    status: 'Nuovo',
-    notes: 'Settore: Ristorazione | Sito attuale: No | Materiale: Foto e logo pronti | Preferenza contatto: WhatsApp | Dettagli: Vogliamo un menu QR rapido e tasto WhatsApp per prenotazioni asporto.',
-    created_at: '2026-11-21T18:30:00Z',
-  },
-  {
-    id: 'inbound-2',
-    name: 'Dott.ssa Laura De Luca',
-    business: 'Studio Medico Fisioterapico De Luca',
-    email: 'info@delucafisio.it',
-    phone: '3481234567',
-    plan: 'Vetrina Ready (599,00€)',
-    date: '2026-11-20',
-    status: 'In Lavorazione',
-    notes: 'Settore: Salute & Fisioterapia | Sito attuale: No | Materiale: Testi e foto team pronti | Preferenza contatto: Telefono | Dettagli: Vorremmo una bozza moderna per far vedere i trattamenti e far prenotare la prima visita.',
-    created_at: '2026-11-20T11:15:00Z',
-  },
-  {
-    id: 'inbound-3',
-    name: 'Gianluca Vitale',
-    business: 'Barberia Vitale Centro',
-    email: 'vitale.barber@gmail.com',
-    phone: '3209876543',
-    plan: 'Vetrina Smart (59,99€/mese)',
-    date: '2026-11-19',
-    status: 'Bozza Inviata',
-    notes: 'Settore: Barber & Beauty | Sito attuale: Solo Instagram | Materiale: Foto tagli su Instagram | Preferenza contatto: WhatsApp | Dettagli: Bozza inviata su Vercel preview, in attesa di feedback sui prezzi.',
-    created_at: '2026-11-19T14:45:00Z',
-  },
-];
+// Nessun dato finto: la lista parte completamente vuota finché non arrivano richieste reali dal sito
+export const INITIAL_INBOUND_REQUESTS: InboundDraftRequest[] = [];

@@ -125,10 +125,20 @@ export const InboundRequestsView: React.FC<InboundRequestsViewProps> = ({
 
       {/* Main List */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5 scrollbar-thin">
-        {filtered.length === 0 ? (
+        {drafts.length === 0 ? (
+          <div className="h-64 flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-border/60 text-center p-6 text-xs text-brand-muted">
+            <div className="rounded-full bg-purple-500/10 p-3 text-purple-400 mb-2">
+              <Inbox className="h-6 w-6" />
+            </div>
+            <h4 className="font-bold text-sm text-white mb-1">Nessuna richiesta bozza ricevuta finora</h4>
+            <p className="max-w-md text-gray-400 text-xs">
+              Quando un potenziale cliente compilerà il form pubblico su <strong className="text-brand-blue">southdvstudio.eu/richiedi-bozza</strong>, la sua richiesta comparirà qui in automatico e in tempo reale!
+            </p>
+          </div>
+        ) : filtered.length === 0 ? (
           <div className="h-44 flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-border/60 text-center text-xs text-brand-muted">
             <Inbox className="h-6 w-6 mb-1 text-gray-500" />
-            <p>Nessuna richiesta bozza trovata con questi filtri.</p>
+            <p>Nessuna richiesta trovata con i filtri selezionati.</p>
           </div>
         ) : (
           filtered.map((draft) => {

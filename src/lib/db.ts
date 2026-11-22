@@ -1,6 +1,8 @@
 import { getSupabase } from './supabase';
 import { CompanyLead } from '../types/crm';
+import { InboundDraftRequest, InboundStatus } from '../types/inboundLead';
 import { INITIAL_LEADS } from '../data/initialLeads';
+import { INITIAL_INBOUND_REQUESTS } from '../data/initialInbound';
 
 export function leadToDbRow(lead: CompanyLead) {
   return {
@@ -140,6 +142,84 @@ export async function seedInitialLeadsToSupabase(): Promise<boolean> {
     if (error) return false;
     return true;
   } catch (err) {
+    return false;
+  }
+}
+
+// =========================================================================
+// INBOUND DRAFT REQUESTS (richieste dal sito pubblico southdv.studio: tabella 'leads')
+// =========================================================================
+
+export async function fetchInboundDraftsFromSupabase(): Promise<{ drafts: InboundDraftRequest[] | null; error: any }> {
+  const supabase = getSupabase();
+  if (!supabase) return { drafts: null, error: 'Supabase client not configured' };
+
+  try {
+    const { data, error } = await supabase
+      .from('leads')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return { drafts: null, error };
+    }
+
+    if (!data || data.length === 0) {
+      return { drafts: [], error: null };
+    }
+
+    const formatted: InboundDraftRequest[] = data.map((row: any) => ({
+      id: row.id,
+      name: row.name || 'Cliente',
+      business: row.business || 'Attività non specificata',
+      email: row.email || '',
+      phone: row.phone || null,
+      plan: row.plan || 'Vetrina Pro (79,99€)',
+      date: row.date || new Date().toISOString().slice(0, 10),
+      status: (row.status as InboundStatus) || 'Nuovo',
+      notes: row.notes || '',
+      created_at: row.created_at || new Date().toISOString(),
+    }));
+
+    return { drafts: formatted, error: null };
+  } catch (err) {
+    return { drafts: null, error: err };
+  }
+}
+
+export async function updateInboundDraftStatusInSupabase(
+  draftId: string,
+  status: InboundStatus,
+  notes?: string
+): Promise<boolean> {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const updatePayload: any = { status };
+    if (notes !== undefined) updatePayload.notes = notes;
+
+    const { error } = await supabase
+      .from('leads')
+      .update(updatePayload)
+      .eq('id', draftId);
+
+    if (error) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function deleteInboundDraftFromSupabase(draftId: string): Promise<boolean> {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const { error } = await supabase.from('leads').delete().eq('id', draftId);
+    if (error) return false;
+    return true;
+  } catch {
     return false;
   }
 }

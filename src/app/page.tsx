@@ -2,7 +2,9 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { CompanyLead, LeadStatus } from '../types/crm';
+import { InboundDraftRequest, InboundStatus } from '../types/inboundLead';
 import { INITIAL_LEADS } from '../data/initialLeads';
+import { INITIAL_INBOUND_REQUESTS } from '../data/initialInbound';
 import {
   loadLeadsFromStorage,
   saveLeadsToStorage,
@@ -17,10 +19,14 @@ import {
   deleteLeadFromSupabase,
   clearAllLeadsFromSupabase,
   seedInitialLeadsToSupabase,
+  fetchInboundDraftsFromSupabase,
+  updateInboundDraftStatusInSupabase,
+  deleteInboundDraftFromSupabase,
 } from '../lib/db';
 import { CompactHeader } from '../components/CompactHeader';
 import { KanbanBoard } from '../components/KanbanBoard';
 import { TableView } from '../components/TableView';
+import { InboundRequestsView } from '../components/InboundRequestsView';
 import { LeadDrawer } from '../components/LeadDrawer';
 import { AddLeadModal } from '../components/AddLeadModal';
 import { TemplatesModal } from '../components/TemplatesModal';
@@ -28,6 +34,9 @@ import { ExportImportModal } from '../components/ExportImportModal';
 
 export default function CrmDashboardPage() {
   const [mounted, setMounted] = useState(false);
+  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'inbound'>('outbound');
+
+  // Outbound Leads
   const [leads, setLeads] = useState<CompanyLead[]>(INITIAL_LEADS);
   const [selectedLead, setSelectedLead] = useState<CompanyLead | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -36,6 +45,9 @@ export default function CrmDashboardPage() {
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [dailyCount, setDailyCount] = useState<number>(0);
   const [cloudStatus, setCloudStatus] = useState<'synced' | 'syncing' | 'local'>('syncing');
+
+  // Inbound Draft Requests (from website /richiedi-bozza)
+  const [inboundDrafts, setInboundDrafts] = useState<InboundDraftRequest[]>(INITIAL_INBOUND_REQUESTS);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -50,28 +62,31 @@ export default function CrmDashboardPage() {
     const daily = getDailyOutboundCount();
     setDailyCount(daily.count);
 
-    // Sync with Supabase Cloud
+    // Sync Outbound & Inbound with Supabase Cloud
     async function initCloudSync() {
       try {
         setCloudStatus('syncing');
-        const { leads: cloudLeads, error } = await fetchLeadsFromSupabase();
 
-        if (error) {
-          console.warn('Supabase not available or table not yet created:', error);
+        // 1. Fetch Outbound CRM Leads (table 'crm_leads')
+        const { leads: cloudLeads, error: crmError } = await fetchLeadsFromSupabase();
+        if (!crmError && cloudLeads) {
+          if (cloudLeads.length > 0) {
+            setLeads(cloudLeads);
+            saveLeadsToStorage(cloudLeads);
+          } else {
+            await seedInitialLeadsToSupabase();
+            setLeads(INITIAL_LEADS);
+            saveLeadsToStorage(INITIAL_LEADS);
+          }
+          setCloudStatus('synced');
+        } else {
           setCloudStatus('local');
-          return;
         }
 
-        if (cloudLeads && cloudLeads.length > 0) {
-          setLeads(cloudLeads);
-          saveLeadsToStorage(cloudLeads);
-          setCloudStatus('synced');
-        } else if (cloudLeads && cloudLeads.length === 0) {
-          // Fresh table: automatically seed the initial 17 Salerno leads
-          await seedInitialLeadsToSupabase();
-          setLeads(INITIAL_LEADS);
-          saveLeadsToStorage(INITIAL_LEADS);
-          setCloudStatus('synced');
+        // 2. Fetch Inbound Draft Submissions (table 'leads' from southdv.studio)
+        const { drafts: cloudDrafts, error: draftsError } = await fetchInboundDraftsFromSupabase();
+        if (!draftsError && cloudDrafts && cloudDrafts.length > 0) {
+          setInboundDrafts(cloudDrafts);
         }
       } catch (err) {
         console.warn('Cloud sync error:', err);
@@ -90,7 +105,6 @@ export default function CrmDashboardPage() {
     if (selectedLead?.id === updatedLead.id) {
       setSelectedLead(updatedLead);
     }
-    // Background cloud upsert
     upsertLeadToSupabase(updatedLead).then((ok) => {
       if (ok) setCloudStatus('synced');
     });
@@ -101,7 +115,6 @@ export default function CrmDashboardPage() {
     const updated = [newLead, ...leads];
     setLeads(updated);
     saveLeadsToStorage(updated);
-    // Background cloud upsert
     upsertLeadToSupabase(newLead).then((ok) => {
       if (ok) setCloudStatus('synced');
     });
@@ -116,7 +129,6 @@ export default function CrmDashboardPage() {
       setSelectedLead(null);
       setIsDrawerOpen(false);
     }
-    // Background cloud delete
     deleteLeadFromSupabase(leadId).then((ok) => {
       if (ok) setCloudStatus('synced');
     });
@@ -191,7 +203,61 @@ export default function CrmDashboardPage() {
     });
   };
 
-  // Filtered Leads
+  // Inbound Draft Handlers
+  const handleUpdateInboundStatus = (draftId: string, status: InboundStatus) => {
+    setInboundDrafts((prev) =>
+      prev.map((d) => (d.id === draftId ? { ...d, status } : d))
+    );
+    updateInboundDraftStatusInSupabase(draftId, status);
+  };
+
+  const handleDeleteInboundDraft = (draftId: string) => {
+    setInboundDrafts((prev) => prev.filter((d) => d.id !== draftId));
+    deleteInboundDraftFromSupabase(draftId);
+  };
+
+  const handleConvertToOutbound = (draft: InboundDraftRequest) => {
+    const newLead: CompanyLead = {
+      id: `lead-inbound-${Date.now()}`,
+      name: draft.business || draft.name,
+      category: 'Altro',
+      address: 'Richiesta dal sito southdvstudio.eu',
+      zone: 'Inbound Web',
+      phone: '',
+      mobile: draft.phone || '',
+      email: draft.email || '',
+      currentOnlinePresence: 'Ha compilato il form /richiedi-bozza',
+      presenceType: 'Social Only',
+      painPoint: `Richiesta arrivata dal form pubblico. Note: ${draft.notes}`,
+      hook: `Cliente caldo ha richiesto la bozza per il piano ${draft.plan}.`,
+      status: 'interessato' as LeadStatus,
+      priority: 'Alta',
+      suggestedPlan: draft.plan || 'Vetrina Pro (79,99€)',
+      estimatedValue: 799,
+      notes: `Referente: ${draft.name} | Data richiesta: ${draft.date} | ${draft.notes}`,
+      history: [
+        {
+          id: `log-${Date.now()}`,
+          date: new Date().toISOString(),
+          channel: 'WhatsApp',
+          action: 'Convertito da richiesta bozza web',
+          note: `Richiesta arrivata per ${draft.plan}`,
+        },
+      ],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    handleAddLead(newLead);
+    handleUpdateInboundStatus(draft.id, 'In Lavorazione');
+    setActiveMainTab('outbound');
+  };
+
+  const newInboundCount = useMemo(() => {
+    return inboundDrafts.filter((d) => d.status === 'Nuovo').length;
+  }, [inboundDrafts]);
+
+  // Filtered Leads (Outbound)
   const filteredLeads = useMemo(() => {
     return leads.filter((lead) => {
       if (searchQuery.trim()) {
@@ -216,7 +282,7 @@ export default function CrmDashboardPage() {
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#090a0c] text-white flex flex-col" suppressHydrationWarning>
-      {/* Compact Header with Supabase Live Sync Status */}
+      {/* Compact Header with Tabs: Outbound vs Inbound */}
       <CompactHeader
         leads={leads}
         dailyCount={dailyCount}
@@ -232,26 +298,39 @@ export default function CrmDashboardPage() {
         onResetData={handleResetData}
         onClearAll={handleClearAll}
         cloudStatus={cloudStatus}
+        activeMainTab={activeMainTab}
+        onMainTabChange={setActiveMainTab}
+        inboundCount={inboundDrafts.length}
+        newInboundCount={newInboundCount}
       />
 
-      {/* Main View Area: Takes 100% remaining height, no page scroll */}
+      {/* Main View Area: Takes 100% remaining height, zero page scroll */}
       <main className="flex-1 min-h-0 p-2.5 sm:p-3 overflow-hidden">
-        {viewMode === 'kanban' ? (
-          <KanbanBoard
-            leads={filteredLeads}
-            onSelectLead={handleOpenLead}
-            onAdvanceStatus={handleAdvanceStatus}
-            onTrackContact={handleIncrementDaily}
-            onOpenAddModal={() => setIsAddModalOpen(true)}
-            onResetData={handleResetData}
-          />
+        {activeMainTab === 'outbound' ? (
+          viewMode === 'kanban' ? (
+            <KanbanBoard
+              leads={filteredLeads}
+              onSelectLead={handleOpenLead}
+              onAdvanceStatus={handleAdvanceStatus}
+              onTrackContact={handleIncrementDaily}
+              onOpenAddModal={() => setIsAddModalOpen(true)}
+              onResetData={handleResetData}
+            />
+          ) : (
+            <TableView
+              leads={filteredLeads}
+              onSelectLead={handleOpenLead}
+              onUpdateStatus={handleUpdateStatus}
+              onDeleteLead={handleDeleteLead}
+              onTrackContact={handleIncrementDaily}
+            />
+          )
         ) : (
-          <TableView
-            leads={filteredLeads}
-            onSelectLead={handleOpenLead}
-            onUpdateStatus={handleUpdateStatus}
-            onDeleteLead={handleDeleteLead}
-            onTrackContact={handleIncrementDaily}
+          <InboundRequestsView
+            drafts={inboundDrafts}
+            onUpdateStatus={handleUpdateInboundStatus}
+            onDeleteDraft={handleDeleteInboundDraft}
+            onConvertToOutbound={handleConvertToOutbound}
           />
         )}
       </main>

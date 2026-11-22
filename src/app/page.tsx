@@ -11,6 +11,13 @@ import {
   getDailyOutboundCount,
   incrementDailyOutboundCount,
 } from '../lib/storage';
+import {
+  fetchLeadsFromSupabase,
+  upsertLeadToSupabase,
+  deleteLeadFromSupabase,
+  clearAllLeadsFromSupabase,
+  seedInitialLeadsToSupabase,
+} from '../lib/db';
 import { CompactHeader } from '../components/CompactHeader';
 import { KanbanBoard } from '../components/KanbanBoard';
 import { TableView } from '../components/TableView';
@@ -28,19 +35,51 @@ export default function CrmDashboardPage() {
   const [isTemplatesModalOpen, setIsTemplatesModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
   const [dailyCount, setDailyCount] = useState<number>(0);
+  const [cloudStatus, setCloudStatus] = useState<'synced' | 'syncing' | 'local'>('syncing');
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [viewMode, setViewMode] = useState<'kanban' | 'table'>('kanban');
 
-  // Load custom data from localStorage after hydration
+  // Load data: instant local cache + background Supabase sync
   useEffect(() => {
     setMounted(true);
-    const loaded = loadLeadsFromStorage();
-    setLeads(loaded);
+    const cachedLeads = loadLeadsFromStorage();
+    setLeads(cachedLeads);
     const daily = getDailyOutboundCount();
     setDailyCount(daily.count);
+
+    // Sync with Supabase Cloud
+    async function initCloudSync() {
+      try {
+        setCloudStatus('syncing');
+        const { leads: cloudLeads, error } = await fetchLeadsFromSupabase();
+
+        if (error) {
+          console.warn('Supabase not available or table not yet created:', error);
+          setCloudStatus('local');
+          return;
+        }
+
+        if (cloudLeads && cloudLeads.length > 0) {
+          setLeads(cloudLeads);
+          saveLeadsToStorage(cloudLeads);
+          setCloudStatus('synced');
+        } else if (cloudLeads && cloudLeads.length === 0) {
+          // Fresh table: automatically seed the initial 17 Salerno leads
+          await seedInitialLeadsToSupabase();
+          setLeads(INITIAL_LEADS);
+          saveLeadsToStorage(INITIAL_LEADS);
+          setCloudStatus('synced');
+        }
+      } catch (err) {
+        console.warn('Cloud sync error:', err);
+        setCloudStatus('local');
+      }
+    }
+
+    initCloudSync();
   }, []);
 
   // Update lead
@@ -51,6 +90,10 @@ export default function CrmDashboardPage() {
     if (selectedLead?.id === updatedLead.id) {
       setSelectedLead(updatedLead);
     }
+    // Background cloud upsert
+    upsertLeadToSupabase(updatedLead).then((ok) => {
+      if (ok) setCloudStatus('synced');
+    });
   };
 
   // Add new lead
@@ -58,6 +101,10 @@ export default function CrmDashboardPage() {
     const updated = [newLead, ...leads];
     setLeads(updated);
     saveLeadsToStorage(updated);
+    // Background cloud upsert
+    upsertLeadToSupabase(newLead).then((ok) => {
+      if (ok) setCloudStatus('synced');
+    });
   };
 
   // Delete lead
@@ -69,22 +116,35 @@ export default function CrmDashboardPage() {
       setSelectedLead(null);
       setIsDrawerOpen(false);
     }
+    // Background cloud delete
+    deleteLeadFromSupabase(leadId).then((ok) => {
+      if (ok) setCloudStatus('synced');
+    });
   };
 
   // Advance status
   const handleAdvanceStatus = (leadId: string, nextStatus: LeadStatus) => {
+    let targetLead: CompanyLead | null = null;
     const updated = leads.map((l) => {
       if (l.id === leadId) {
-        return {
+        const up = {
           ...l,
           status: nextStatus,
           updatedAt: new Date().toISOString(),
         };
+        targetLead = up;
+        return up;
       }
       return l;
     });
     setLeads(updated);
     saveLeadsToStorage(updated);
+
+    if (targetLead) {
+      upsertLeadToSupabase(targetLead).then((ok) => {
+        if (ok) setCloudStatus('synced');
+      });
+    }
   };
 
   const handleUpdateStatus = (leadId: string, status: LeadStatus) => {
@@ -107,6 +167,9 @@ export default function CrmDashboardPage() {
     setLeads(original);
     setSelectedLead(null);
     setIsDrawerOpen(false);
+    seedInitialLeadsToSupabase().then((ok) => {
+      if (ok) setCloudStatus('synced');
+    });
   };
 
   // Clear all leads (Azzera Tutto)
@@ -115,11 +178,17 @@ export default function CrmDashboardPage() {
     setLeads(emptied);
     setSelectedLead(null);
     setIsDrawerOpen(false);
+    clearAllLeadsFromSupabase().then((ok) => {
+      if (ok) setCloudStatus('synced');
+    });
   };
 
   const handleImportLeads = (imported: CompanyLead[]) => {
     setLeads(imported);
     saveLeadsToStorage(imported);
+    Promise.all(imported.map(upsertLeadToSupabase)).then(() => {
+      setCloudStatus('synced');
+    });
   };
 
   // Filtered Leads
@@ -147,7 +216,7 @@ export default function CrmDashboardPage() {
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-[#090a0c] text-white flex flex-col" suppressHydrationWarning>
-      {/* Compact Header (Zero wasted space) */}
+      {/* Compact Header with Supabase Live Sync Status */}
       <CompactHeader
         leads={leads}
         dailyCount={dailyCount}
@@ -162,9 +231,10 @@ export default function CrmDashboardPage() {
         onOpenTemplatesModal={() => setIsTemplatesModalOpen(true)}
         onResetData={handleResetData}
         onClearAll={handleClearAll}
+        cloudStatus={cloudStatus}
       />
 
-      {/* Main View Area: Takes 100% of remaining height, no page scroll! */}
+      {/* Main View Area: Takes 100% remaining height, no page scroll */}
       <main className="flex-1 min-h-0 p-2.5 sm:p-3 overflow-hidden">
         {viewMode === 'kanban' ? (
           <KanbanBoard

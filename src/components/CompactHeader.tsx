@@ -4,9 +4,7 @@ import React from 'react';
 import { CompanyLead } from '../types/crm';
 import { formatCurrency } from '../lib/utils';
 import {
-  Users,
   Flame,
-  Euro,
   PlusCircle,
   RotateCcw,
   Trash2,
@@ -15,6 +13,9 @@ import {
   X,
   LayoutGrid,
   ListFilter,
+  Cloud,
+  CloudOff,
+  RefreshCw,
 } from 'lucide-react';
 
 interface CompactHeaderProps {
@@ -31,6 +32,7 @@ interface CompactHeaderProps {
   onOpenTemplatesModal: () => void;
   onResetData: () => void;
   onClearAll: () => void;
+  cloudStatus: 'synced' | 'syncing' | 'local';
 }
 
 const CATEGORIES = [
@@ -56,6 +58,7 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
   onOpenTemplatesModal,
   onResetData,
   onClearAll,
+  cloudStatus,
 }) => {
   const statusCounts = leads.reduce(
     (acc, lead) => {
@@ -77,7 +80,7 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
       {/* Top Main Row */}
       <div className="flex items-center justify-between px-3 py-2 gap-2 sm:px-4">
         {/* Left: Brand + Search */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-blue text-black font-black text-sm shadow-neo-blue">
             S
           </div>
@@ -85,8 +88,30 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
             southdv<span className="text-brand-blue">.crm</span>
           </span>
 
+          {/* Cloud Sync Status Indicator */}
+          <div className="hidden sm:flex items-center ml-1">
+            {cloudStatus === 'synced' && (
+              <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20" title="Collegato e sincronizzato con Supabase Cloud">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>Supabase Live</span>
+              </span>
+            )}
+            {cloudStatus === 'syncing' && (
+              <span className="flex items-center gap-1 text-[10px] font-bold text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
+                <RefreshCw className="h-3 w-3 animate-spin" />
+                <span>Sync...</span>
+              </span>
+            )}
+            {cloudStatus === 'local' && (
+              <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded border border-amber-500/20" title="Dati salvati in locale">
+                <CloudOff className="h-3 w-3" />
+                <span>Locale</span>
+              </span>
+            )}
+          </div>
+
           {/* Search bar compact */}
-          <div className="relative w-40 sm:w-56 ml-1">
+          <div className="relative w-36 sm:w-52 ml-1">
             <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-muted" />
             <input
               type="text"

@@ -40,6 +40,10 @@ export async function POST(req: Request) {
         user,
         pass,
       },
+      tls: {
+        // Compatibilità handshake per server Aruba
+        rejectUnauthorized: false,
+      },
     });
 
     const htmlContent = `

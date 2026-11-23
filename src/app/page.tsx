@@ -27,6 +27,7 @@ import { CompactHeader } from '../components/CompactHeader';
 import { KanbanBoard } from '../components/KanbanBoard';
 import { TableView } from '../components/TableView';
 import { InboundRequestsView } from '../components/InboundRequestsView';
+import { EmailOutboundView } from '../components/EmailOutboundView';
 import { LeadDrawer } from '../components/LeadDrawer';
 import { AddLeadModal } from '../components/AddLeadModal';
 import { TemplatesModal } from '../components/TemplatesModal';
@@ -34,7 +35,7 @@ import { ExportImportModal } from '../components/ExportImportModal';
 
 export default function CrmDashboardPage() {
   const [mounted, setMounted] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'inbound'>('outbound');
+  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'email' | 'inbound'>('outbound');
 
   // Outbound Leads
   const [leads, setLeads] = useState<CompanyLead[]>(INITIAL_LEADS);
@@ -325,6 +326,13 @@ export default function CrmDashboardPage() {
               onTrackContact={handleIncrementDaily}
             />
           )
+        ) : activeMainTab === 'email' ? (
+          <EmailOutboundView
+            leads={leads}
+            onUpdateLead={handleSaveLead}
+            onAdvanceStatus={handleAdvanceStatus}
+            onTrackContact={handleIncrementDaily}
+          />
         ) : (
           <InboundRequestsView
             drafts={inboundDrafts}

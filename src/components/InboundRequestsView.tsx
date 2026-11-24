@@ -19,6 +19,7 @@ import {
   Clock,
   Layers,
   FileCheck,
+  CreditCard,
 } from 'lucide-react';
 
 interface InboundRequestsViewProps {
@@ -26,9 +27,10 @@ interface InboundRequestsViewProps {
   onUpdateStatus: (draftId: string, status: InboundStatus) => void;
   onDeleteDraft: (draftId: string) => void;
   onConvertToOutbound: (draft: InboundDraftRequest) => void;
+  onConvertToSubscription?: (draft: InboundDraftRequest) => void;
 }
 
-const STATUS_BADGES: Record<InboundStatus, { label: string; style: string }> = {
+const STATUS_BADGES: Record<string, { label: string; style: string }> = {
   Nuovo: {
     label: '🟡 Nuovo',
     style: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
@@ -36,6 +38,14 @@ const STATUS_BADGES: Record<InboundStatus, { label: string; style: string }> = {
   'In Lavorazione': {
     label: '🔵 In Lavorazione',
     style: 'bg-blue-500/15 text-blue-400 border-blue-500/30',
+  },
+  'Bozza Pronta': {
+    label: '🟣 Bozza Pronta',
+    style: 'bg-purple-500/15 text-purple-400 border-purple-500/30',
+  },
+  Completato: {
+    label: '🟢 Completato',
+    style: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
   },
   'Bozza Inviata': {
     label: '🟣 Bozza Inviata',
@@ -56,6 +66,7 @@ export const InboundRequestsView: React.FC<InboundRequestsViewProps> = ({
   onUpdateStatus,
   onDeleteDraft,
   onConvertToOutbound,
+  onConvertToSubscription,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<string>('all');
@@ -107,7 +118,7 @@ export const InboundRequestsView: React.FC<InboundRequestsViewProps> = ({
 
         {/* Status Filter Tabs */}
         <div className="flex items-center gap-1 overflow-x-auto">
-          {(['all', 'Nuovo', 'In Lavorazione', 'Bozza Inviata', 'Approvato'] as const).map((st) => (
+          {(['all', 'Nuovo', 'In Lavorazione', 'Bozza Pronta', 'Completato'] as const).map((st) => (
             <button
               key={st}
               onClick={() => setSelectedStatus(st)}
@@ -220,14 +231,16 @@ Buona giornata da southdv.studio!`;
                     >
                       <option value="Nuovo">🟡 Nuovo</option>
                       <option value="In Lavorazione">🔵 In Lavorazione</option>
-                      <option value="Bozza Inviata">🟣 Bozza Inviata</option>
-                      <option value="Approvato">🟢 Approvato</option>
+                      <option value="Bozza Pronta">🟣 Bozza Pronta</option>
+                      <option value="Completato">🟢 Completato</option>
+                      <option value="Bozza Inviata">🟣 Bozza Inviata (Legacy)</option>
+                      <option value="Approvato">🟢 Approvato (Legacy)</option>
                       <option value="Archiviato">⚪ Archiviato</option>
                     </select>
                   </div>
 
                   {/* Quick Outbound / Reply Buttons */}
-                  <div className="flex items-center gap-1.5 ml-auto">
+                  <div className="flex items-center gap-1.5 ml-auto flex-wrap">
                     {waNumber && (
                       <a
                         href={waUrl}
@@ -254,6 +267,18 @@ Buona giornata da southdv.studio!`;
                       </a>
                     )}
 
+                    {/* Convert to Subscription */}
+                    {onConvertToSubscription && (
+                      <button
+                        onClick={() => onConvertToSubscription(draft)}
+                        className="flex items-center gap-1 rounded bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 px-2.5 py-1 text-xs font-bold transition-colors"
+                        title="Attiva Abbonamento ricorrente (MRR) per questo cliente"
+                      >
+                        <CreditCard className="h-3.5 w-3.5 text-purple-400" />
+                        <span>Converti in Abbonamento</span>
+                      </button>
+                    )}
+
                     {/* Convert to Outbound Lead */}
                     <button
                       onClick={() => onConvertToOutbound(draft)}
@@ -261,7 +286,7 @@ Buona giornata da southdv.studio!`;
                       title="Inserisci questo contatto nella Pipeline Outbound"
                     >
                       <ArrowRight className="h-3.5 w-3.5" />
-                      <span>Sposta in Pipeline Outbound</span>
+                      <span>In Pipeline Outbound</span>
                     </button>
 
                     {/* Delete */}

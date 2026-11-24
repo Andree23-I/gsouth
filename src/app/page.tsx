@@ -3,6 +3,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { CompanyLead, LeadStatus } from '../types/crm';
 import { InboundDraftRequest, InboundStatus } from '../types/inboundLead';
+import {
+  SubscriptionItem,
+  SubscriptionStatus,
+  calculateSubscriptionMetrics,
+} from '../types/subscription';
 import { INITIAL_LEADS } from '../data/initialLeads';
 import { INITIAL_INBOUND_REQUESTS } from '../data/initialInbound';
 import {
@@ -22,12 +27,17 @@ import {
   fetchInboundDraftsFromSupabase,
   updateInboundDraftStatusInSupabase,
   deleteInboundDraftFromSupabase,
+  fetchSubscriptionsFromSupabase,
+  upsertSubscriptionToSupabase,
+  deleteSubscriptionFromSupabase,
+  updateSubscriptionStatusInSupabase,
 } from '../lib/db';
 import { CompactHeader } from '../components/CompactHeader';
 import { KanbanBoard } from '../components/KanbanBoard';
 import { TableView } from '../components/TableView';
 import { InboundRequestsView } from '../components/InboundRequestsView';
 import { EmailOutboundView } from '../components/EmailOutboundView';
+import { SubscriptionsView } from '../components/SubscriptionsView';
 import { LeadDrawer } from '../components/LeadDrawer';
 import { AddLeadModal } from '../components/AddLeadModal';
 import { TemplatesModal } from '../components/TemplatesModal';
@@ -35,7 +45,7 @@ import { ExportImportModal } from '../components/ExportImportModal';
 
 export default function CrmDashboardPage() {
   const [mounted, setMounted] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'email' | 'inbound'>('outbound');
+  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'email' | 'inbound' | 'subscriptions'>('outbound');
 
   // Outbound Leads
   const [leads, setLeads] = useState<CompanyLead[]>(INITIAL_LEADS);
@@ -49,6 +59,10 @@ export default function CrmDashboardPage() {
 
   // Inbound Draft Requests (from website /richiedi-bozza)
   const [inboundDrafts, setInboundDrafts] = useState<InboundDraftRequest[]>(INITIAL_INBOUND_REQUESTS);
+
+  // Subscriptions (MRR / Recurring Clients from southdv.studio)
+  const [subscriptions, setSubscriptions] = useState<SubscriptionItem[]>([]);
+  const [prefilledSub, setPrefilledSub] = useState<Partial<SubscriptionItem> | null>(null);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
@@ -86,8 +100,14 @@ export default function CrmDashboardPage() {
 
         // 2. Fetch Inbound Draft Submissions (table 'leads' from southdv.studio)
         const { drafts: cloudDrafts, error: draftsError } = await fetchInboundDraftsFromSupabase();
-        if (!draftsError && cloudDrafts && cloudDrafts.length > 0) {
+        if (!draftsError && cloudDrafts) {
           setInboundDrafts(cloudDrafts);
+        }
+
+        // 3. Fetch Recurring Subscriptions (table 'subscriptions' from southdv.studio)
+        const { subscriptions: cloudSubs, error: subsError } = await fetchSubscriptionsFromSupabase();
+        if (!subsError && cloudSubs) {
+          setSubscriptions(cloudSubs);
         }
       } catch (err) {
         console.warn('Cloud sync error:', err);
@@ -254,9 +274,82 @@ export default function CrmDashboardPage() {
     setActiveMainTab('outbound');
   };
 
+  // Subscriptions Handlers
+  const handleSaveSubscription = async (sub: SubscriptionItem) => {
+    const exists = subscriptions.some((s) => s.id === sub.id);
+    const updated = exists ? subscriptions.map((s) => (s.id === sub.id ? sub : s)) : [sub, ...subscriptions];
+    setSubscriptions(updated);
+    const ok = await upsertSubscriptionToSupabase(sub);
+    if (ok) setCloudStatus('synced');
+  };
+
+  const handleDeleteSubscription = async (id: string) => {
+    setSubscriptions((prev) => prev.filter((s) => s.id !== id));
+    await deleteSubscriptionFromSupabase(id);
+  };
+
+  const handleUpdateSubscriptionStatus = async (id: string, status: SubscriptionStatus) => {
+    setSubscriptions((prev) => prev.map((s) => (s.id === id ? { ...s, status } : s)));
+    await updateSubscriptionStatusInSupabase(id, status);
+  };
+
+  const handleConvertInboundToSubscription = (draft: InboundDraftRequest) => {
+    let amount = 59.99;
+    let plan = draft.plan || 'Vetrina Smart (59,99€/mese)';
+    if (plan.includes('79,99') || plan.includes('Pro')) {
+      amount = 79.99;
+      plan = 'Vetrina Pro (79,99€/mese)';
+    } else if (plan.includes('109,99') || plan.includes('Commerce')) {
+      amount = 109.99;
+      plan = 'E-Commerce (109,99€/mese)';
+    }
+
+    setPrefilledSub({
+      clientName: draft.name,
+      businessName: draft.business || draft.name,
+      email: draft.email,
+      phone: draft.phone || '',
+      plan,
+      amount,
+      billingCycle: 'mensile',
+      status: 'Attivo',
+      notes: `Convertito da richiesta bozza del ${draft.date || 'sito'}. Note: ${draft.notes || ''}`,
+    });
+    setActiveMainTab('subscriptions');
+  };
+
+  const handleConvertOutboundToSubscription = (lead: CompanyLead) => {
+    let amount = 59.99;
+    let plan = 'Vetrina Smart (59,99€/mese)';
+    if (lead.suggestedPlan?.includes('Pro') || (lead.estimatedValue && lead.estimatedValue >= 900)) {
+      amount = 79.99;
+      plan = 'Vetrina Pro (79,99€/mese)';
+    } else if (lead.suggestedPlan?.includes('Commerce') || (lead.estimatedValue && lead.estimatedValue >= 1800)) {
+      amount = 109.99;
+      plan = 'E-Commerce (109,99€/mese)';
+    }
+
+    setPrefilledSub({
+      clientName: lead.name,
+      businessName: lead.name,
+      email: lead.email || '',
+      phone: lead.phone || lead.mobile || '',
+      plan,
+      amount,
+      billingCycle: 'mensile',
+      status: 'Attivo',
+      notes: `Convertito da Pipeline Outbound (${lead.category} - ${lead.zone}). ${lead.notes || ''}`,
+    });
+    setActiveMainTab('subscriptions');
+  };
+
   const newInboundCount = useMemo(() => {
     return inboundDrafts.filter((d) => d.status === 'Nuovo').length;
   }, [inboundDrafts]);
+
+  const subMetrics = useMemo(() => {
+    return calculateSubscriptionMetrics(subscriptions);
+  }, [subscriptions]);
 
   // Filtered Leads (Outbound)
   const filteredLeads = useMemo(() => {
@@ -303,6 +396,8 @@ export default function CrmDashboardPage() {
         onMainTabChange={setActiveMainTab}
         inboundCount={inboundDrafts.length}
         newInboundCount={newInboundCount}
+        activeSubscriptionsCount={subMetrics.activeCount}
+        mrrTotal={subMetrics.mrr}
       />
 
       {/* Main View Area: Takes 100% remaining height, zero page scroll */}
@@ -333,12 +428,22 @@ export default function CrmDashboardPage() {
             onAdvanceStatus={handleAdvanceStatus}
             onTrackContact={handleIncrementDaily}
           />
+        ) : activeMainTab === 'subscriptions' ? (
+          <SubscriptionsView
+            subscriptions={subscriptions}
+            onSaveSubscription={handleSaveSubscription}
+            onDeleteSubscription={handleDeleteSubscription}
+            onUpdateStatus={handleUpdateSubscriptionStatus}
+            prefilledSub={prefilledSub}
+            onClearPrefilled={() => setPrefilledSub(null)}
+          />
         ) : (
           <InboundRequestsView
             drafts={inboundDrafts}
             onUpdateStatus={handleUpdateInboundStatus}
             onDeleteDraft={handleDeleteInboundDraft}
             onConvertToOutbound={handleConvertToOutbound}
+            onConvertToSubscription={handleConvertInboundToSubscription}
           />
         )}
       </main>
@@ -351,6 +456,7 @@ export default function CrmDashboardPage() {
         onSaveLead={handleSaveLead}
         onDeleteLead={handleDeleteLead}
         onTrackContact={handleIncrementDaily}
+        onConvertToSubscription={handleConvertOutboundToSubscription}
       />
 
       {/* Add Lead Modal */}

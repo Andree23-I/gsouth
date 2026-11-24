@@ -18,6 +18,7 @@ import {
   Inbox,
   Target,
   Mail,
+  CreditCard,
 } from 'lucide-react';
 
 interface CompactHeaderProps {
@@ -35,10 +36,12 @@ interface CompactHeaderProps {
   onResetData: () => void;
   onClearAll: () => void;
   cloudStatus: 'synced' | 'syncing' | 'local';
-  activeMainTab: 'outbound' | 'email' | 'inbound';
-  onMainTabChange: (tab: 'outbound' | 'email' | 'inbound') => void;
+  activeMainTab: 'outbound' | 'email' | 'inbound' | 'subscriptions';
+  onMainTabChange: (tab: 'outbound' | 'email' | 'inbound' | 'subscriptions') => void;
   inboundCount: number;
   newInboundCount: number;
+  activeSubscriptionsCount?: number;
+  mrrTotal?: number;
 }
 
 const CATEGORIES = [
@@ -69,6 +72,8 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
   onMainTabChange,
   inboundCount,
   newInboundCount,
+  activeSubscriptionsCount = 0,
+  mrrTotal = 0,
 }) => {
   const statusCounts = leads.reduce(
     (acc, lead) => {
@@ -146,6 +151,29 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
               ) : (
                 <span className="text-[10px] px-1 py-0.2 rounded-full bg-gray-800 text-gray-300">
                   {inboundCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => onMainTabChange('subscriptions')}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                activeMainTab === 'subscriptions'
+                  ? 'bg-emerald-500 text-black shadow-neo-green'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <CreditCard className="h-3.5 w-3.5 text-emerald-400" />
+              <span>Abbonamenti (MRR)</span>
+              {mrrTotal > 0 ? (
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
+                  activeMainTab === 'subscriptions' ? 'bg-black/20 text-black' : 'bg-emerald-500/20 text-emerald-400'
+                }`}>
+                  {formatCurrency(mrrTotal)}/m
+                </span>
+              ) : (
+                <span className="text-[10px] px-1 py-0.2 rounded-full bg-gray-800 text-gray-300">
+                  {activeSubscriptionsCount}
                 </span>
               )}
             </button>
@@ -298,7 +326,15 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
           {activeMainTab === 'inbound' && (
             <div className="flex items-center gap-2">
               <span className="text-xs text-brand-muted hidden sm:inline">
-                Sincronizzato con tabella <code className="text-purple-400 font-mono">leads</code>
+                Sincronizzato con tabella <code className="text-purple-400 font-mono">leads</code> (southdv.studio)
+              </span>
+            </div>
+          )}
+
+          {activeMainTab === 'subscriptions' && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-brand-muted hidden sm:inline">
+                Sincronizzato con tabella <code className="text-emerald-400 font-mono">subscriptions</code> (southdv.studio)
               </span>
             </div>
           )}

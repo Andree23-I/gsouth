@@ -28,6 +28,7 @@ import {
   Save,
   Trash2,
   FileCode,
+  CreditCard,
 } from 'lucide-react';
 
 interface LeadDrawerProps {
@@ -37,6 +38,7 @@ interface LeadDrawerProps {
   onSaveLead: (updatedLead: CompanyLead) => void;
   onDeleteLead: (leadId: string) => void;
   onTrackContact: () => void;
+  onConvertToSubscription?: (lead: CompanyLead) => void;
 }
 
 export const LeadDrawer: React.FC<LeadDrawerProps> = ({
@@ -46,6 +48,7 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
   onSaveLead,
   onDeleteLead,
   onTrackContact,
+  onConvertToSubscription,
 }) => {
   if (!isOpen || !lead) return null;
 
@@ -534,11 +537,25 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-brand-border bg-[#090a0c] p-4 flex items-center justify-between sm:px-6">
+        <div className="border-t border-brand-border bg-[#090a0c] p-4 flex flex-wrap items-center justify-between gap-2 sm:px-6">
           <div className="text-xs text-brand-muted">
             Valore: <strong className="text-emerald-400">{formatCurrency(formData.estimatedValue)}</strong>
           </div>
           <div className="flex items-center gap-2">
+            {onConvertToSubscription && (
+              <button
+                type="button"
+                onClick={() => {
+                  onConvertToSubscription(formData);
+                  onClose();
+                }}
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 px-3 py-1.5 text-xs font-bold transition-colors"
+                title="Crea abbonamento ricorrente (MRR) per questo cliente"
+              >
+                <CreditCard className="h-3.5 w-3.5" />
+                <span>Attiva Abbonamento MRR</span>
+              </button>
+            )}
             <button
               onClick={onClose}
               className="rounded-lg border border-brand-border px-3 py-1.5 text-xs text-gray-300 hover:bg-gray-800"

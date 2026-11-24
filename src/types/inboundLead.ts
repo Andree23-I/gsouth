@@ -1,6 +1,8 @@
 export type InboundStatus =
   | 'Nuovo'
   | 'In Lavorazione'
+  | 'Bozza Pronta'
+  | 'Completato'
   | 'Bozza Inviata'
   | 'Approvato'
   | 'Archiviato';

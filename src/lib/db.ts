@@ -1,6 +1,7 @@
 import { getSupabase } from './supabase';
 import { CompanyLead } from '../types/crm';
 import { InboundDraftRequest, InboundStatus } from '../types/inboundLead';
+import { SubscriptionItem, SubscriptionStatus } from '../types/subscription';
 import { INITIAL_LEADS } from '../data/initialLeads';
 import { INITIAL_INBOUND_REQUESTS } from '../data/initialInbound';
 
@@ -217,6 +218,133 @@ export async function deleteInboundDraftFromSupabase(draftId: string): Promise<b
 
   try {
     const { error } = await supabase.from('leads').delete().eq('id', draftId);
+    if (error) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// =========================================================================
+// RECURRING SUBSCRIPTIONS (Abbonamenti & MRR: tabella 'subscriptions')
+// =========================================================================
+
+export function subscriptionToDbRow(sub: SubscriptionItem) {
+  return {
+    id: sub.id,
+    client_name: sub.clientName,
+    business_name: sub.businessName || '',
+    email: sub.email,
+    phone: sub.phone || '',
+    domain: sub.domain || '',
+    plan: sub.plan,
+    billing_cycle: sub.billingCycle,
+    amount: sub.amount,
+    start_date: sub.startDate,
+    renewal_date: sub.renewalDate,
+    payment_method: sub.paymentMethod,
+    status: sub.status,
+    notes: sub.notes || '',
+    auto_renew: sub.autoRenew,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+export function dbRowToSubscription(row: any): SubscriptionItem {
+  return {
+    id: String(row.id),
+    clientName: row.client_name ?? row.clientName ?? '',
+    businessName: row.business_name ?? row.businessName ?? '',
+    email: row.email ?? '',
+    phone: row.phone ?? '',
+    domain: row.domain ?? '',
+    plan: row.plan ?? '',
+    billingCycle: (row.billing_cycle ?? row.billingCycle ?? 'mensile') as any,
+    amount: Number(row.amount ?? 0),
+    startDate: row.start_date ?? row.startDate ?? '',
+    renewalDate: row.renewal_date ?? row.renewalDate ?? '',
+    paymentMethod: (row.payment_method ?? row.paymentMethod ?? 'Bonifico') as any,
+    status: (row.status ?? 'Attivo') as any,
+    autoRenew: row.auto_renew !== false,
+    notes: row.notes ?? '',
+    createdAt: row.created_at ?? row.createdAt,
+    updatedAt: row.updated_at ?? row.updatedAt,
+  };
+}
+
+export async function fetchSubscriptionsFromSupabase(): Promise<{
+  subscriptions: SubscriptionItem[] | null;
+  error: any;
+}> {
+  const supabase = getSupabase();
+  if (!supabase) return { subscriptions: null, error: 'Supabase client not configured' };
+
+  try {
+    const { data, error } = await supabase
+      .from('subscriptions')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      return { subscriptions: null, error };
+    }
+
+    if (!data || data.length === 0) {
+      return { subscriptions: [], error: null };
+    }
+
+    return {
+      subscriptions: data.map(dbRowToSubscription),
+      error: null,
+    };
+  } catch (err) {
+    return { subscriptions: null, error: err };
+  }
+}
+
+export async function upsertSubscriptionToSupabase(sub: SubscriptionItem): Promise<boolean> {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const row = subscriptionToDbRow(sub);
+    const { error } = await supabase.from('subscriptions').upsert(row);
+    if (error) {
+      console.warn('Error saving subscription to Supabase:', error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn('Exception saving subscription to Supabase:', err);
+    return false;
+  }
+}
+
+export async function deleteSubscriptionFromSupabase(id: string): Promise<boolean> {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const { error } = await supabase.from('subscriptions').delete().eq('id', id);
+    if (error) return false;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function updateSubscriptionStatusInSupabase(
+  id: string,
+  status: SubscriptionStatus
+): Promise<boolean> {
+  const supabase = getSupabase();
+  if (!supabase) return false;
+
+  try {
+    const { error } = await supabase
+      .from('subscriptions')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', id);
     if (error) return false;
     return true;
   } catch {

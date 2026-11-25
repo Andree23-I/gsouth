@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   CompanyLead,
   LeadStatus,
@@ -41,6 +41,15 @@ interface LeadDrawerProps {
   onConvertToSubscription?: (lead: CompanyLead) => void;
 }
 
+const PLAN_OPTIONS: Array<{ group: string; label: string; value: string; estimatedValue: number }> = [
+  { group: 'Una Tantum', label: 'Vetrina Ready — 599,00€ (una tantum)', value: 'Vetrina Ready (599,00€)', estimatedValue: 599 },
+  { group: 'Una Tantum', label: 'Business Pro — 999,00€ (una tantum)', value: 'Business Pro (999,00€)', estimatedValue: 999 },
+  { group: 'Una Tantum', label: 'E-Commerce Store — 1.999,00€ (una tantum)', value: 'E-Commerce Store (1.999,00€)', estimatedValue: 1999 },
+  { group: 'Abbonamento', label: 'Vetrina Smart — 59,99€/mese', value: 'Vetrina Smart (59,99€/mese)', estimatedValue: 719 },
+  { group: 'Abbonamento', label: 'Vetrina Pro — 79,99€/mese', value: 'Vetrina Pro (79,99€/mese)', estimatedValue: 959 },
+  { group: 'Abbonamento', label: 'E-Commerce — 109,99€/mese', value: 'E-Commerce (109,99€/mese)', estimatedValue: 1319 },
+];
+
 export const LeadDrawer: React.FC<LeadDrawerProps> = ({
   lead,
   isOpen,
@@ -50,15 +59,23 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
   onTrackContact,
   onConvertToSubscription,
 }) => {
-  if (!isOpen || !lead) return null;
-
-  const [formData, setFormData] = useState<CompanyLead>({ ...lead });
+  const [formData, setFormData] = useState<CompanyLead | null>(lead ? { ...lead } : null);
   const [activeTab, setActiveTab] = useState<'details' | 'pitch' | 'history'>('details');
   const [pitchChannel, setPitchChannel] = useState<'WhatsApp' | 'Email' | 'Instagram DM'>('WhatsApp');
   const [copied, setCopied] = useState(false);
   const [newLogChannel, setNewLogChannel] = useState<ContactChannel>('WhatsApp');
   const [newLogAction, setNewLogAction] = useState('Inviato messaggio di proposta bozza');
   const [newLogNote, setNewLogNote] = useState('');
+
+  useEffect(() => {
+    if (lead) {
+      setFormData({ ...lead });
+    } else {
+      setFormData(null);
+    }
+  }, [lead]);
+
+  if (!isOpen || !lead || !formData) return null;
 
   // Find relevant template
   const relevantTemplate =
@@ -259,14 +276,37 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
                   <label className="text-[11px] font-semibold uppercase text-brand-muted">
                     Piano Consigliato
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={formData.suggestedPlan}
-                    onChange={(e) =>
-                      setFormData({ ...formData, suggestedPlan: e.target.value })
-                    }
+                    onChange={(e) => {
+                      const selectedValue = e.target.value;
+                      const matched = PLAN_OPTIONS.find((p) => p.value === selectedValue);
+                      setFormData({
+                        ...formData,
+                        suggestedPlan: selectedValue,
+                        estimatedValue: matched ? matched.estimatedValue : formData.estimatedValue,
+                      });
+                    }}
                     className="mt-1 w-full rounded-lg border border-brand-border bg-[#090a0c] p-2.5 text-xs text-white focus:border-brand-blue focus:outline-none"
-                  />
+                  >
+                    {!PLAN_OPTIONS.some((p) => p.value === formData.suggestedPlan) && formData.suggestedPlan && (
+                      <option value={formData.suggestedPlan}>{formData.suggestedPlan}</option>
+                    )}
+                    <optgroup label="💎 Acquisto Una Tantum">
+                      {PLAN_OPTIONS.filter((p) => p.group === 'Una Tantum').map((plan) => (
+                        <option key={plan.value} value={plan.value}>
+                          {plan.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="💳 Formula Abbonamento">
+                      {PLAN_OPTIONS.filter((p) => p.group === 'Abbonamento').map((plan) => (
+                        <option key={plan.value} value={plan.value}>
+                          {plan.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
                 </div>
 
                 <div>

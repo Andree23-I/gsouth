@@ -229,12 +229,31 @@ export const AddLeadModal: React.FC<AddLeadModalProps> = ({
               <label className="font-semibold text-gray-300">Piano Consigliato</label>
               <select
                 value={suggestedPlan}
-                onChange={(e) => setSuggestedPlan(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSuggestedPlan(val);
+                  const priceMap: Record<string, number> = {
+                    'Vetrina Ready (599,00€)': 599,
+                    'Business Pro (999,00€)': 999,
+                    'E-Commerce Store (1.999,00€)': 1999,
+                    'Vetrina Smart (59,99€/mese)': 719,
+                    'Vetrina Pro (79,99€/mese)': 959,
+                    'E-Commerce (109,99€/mese)': 1319,
+                  };
+                  if (priceMap[val]) setEstimatedValue(priceMap[val]);
+                }}
                 className="mt-1 w-full rounded-lg border border-brand-border bg-[#090a0c] p-2 text-white focus:border-brand-blue focus:outline-none"
               >
-                <option value="Vetrina Ready (599,00€)">Vetrina Ready (599€)</option>
-                <option value="Business Pro (999,00€)">Business Pro (999€)</option>
-                <option value="Vetrina Smart (59,99€/mese)">Vetrina Smart (59,99€/mo)</option>
+                <optgroup label="💎 Acquisto Una Tantum">
+                  <option value="Vetrina Ready (599,00€)">Vetrina Ready (599,00€)</option>
+                  <option value="Business Pro (999,00€)">Business Pro (999,00€)</option>
+                  <option value="E-Commerce Store (1.999,00€)">E-Commerce Store (1.999,00€)</option>
+                </optgroup>
+                <optgroup label="💳 Formula Abbonamento">
+                  <option value="Vetrina Smart (59,99€/mese)">Vetrina Smart (59,99€/mese)</option>
+                  <option value="Vetrina Pro (79,99€/mese)">Vetrina Pro (79,99€/mese)</option>
+                  <option value="E-Commerce (109,99€/mese)">E-Commerce (109,99€/mese)</option>
+                </optgroup>
               </select>
             </div>
             <div>

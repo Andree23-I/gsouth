@@ -174,13 +174,13 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
     if (toGeocode.length > 0) {
       setIsGeocoding(true);
       (async () => {
-        for (const lead of toGeocode.slice(0, 8)) {
+        for (const lead of toGeocode.slice(0, 30)) {
           if (cancelled) break;
           const resolved = await geocodeLeadWithNominatim(lead);
           if (resolved && !cancelled) {
             setCoordsMap((prev) => ({ ...prev, [lead.id]: resolved }));
           }
-          await new Promise((r) => setTimeout(r, 900));
+          await new Promise((r) => setTimeout(r, 350));
         }
         if (!cancelled) setIsGeocoding(false);
       })();

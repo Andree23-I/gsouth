@@ -26,7 +26,7 @@ export interface DiscoveredBusiness {
   rating?: number;
   userRatingCount?: number;
   googleMapsUri?: string;
-  sourceEngine?: 'google' | 'osm';
+  sourceEngine?: 'google' | 'tomtom' | 'osm';
 }
 
 const OVERPASS_ENDPOINTS = [
@@ -77,6 +77,34 @@ const GOOGLE_QUERIES_BY_CATEGORY: Record<LeadCategory, { query: string; subType:
   'Fitness & CrossFit': { query: 'palestra crossfit centro fitness', subType: 'Palestra / Fitness' },
   'Studi Professionali': { query: 'studio legale commercialista architetto', subType: 'Studio Professionale' },
   Altro: { query: 'attività commerciale negozio', subType: 'Attività Locale' },
+};
+
+const TOMTOM_QUERIES_BY_CATEGORY: Record<LeadCategory, Array<{ term: string; subType: string }>> = {
+  'Ristorazione & Food': [
+    { term: 'ristorante', subType: 'Ristorante' },
+    { term: 'pizzeria', subType: 'Pizzeria' },
+  ],
+  'Fotografi & Wedding': [
+    { term: 'fotografo', subType: 'Studio Fotografico' },
+  ],
+  'Barber & Beauty': [
+    { term: 'parrucchiere', subType: 'Parrucchiere / Barber' },
+    { term: 'centro estetico', subType: 'Centro Estetico' },
+  ],
+  'Salute & Fisioterapia': [
+    { term: 'fisioterapia', subType: 'Fisioterapia / Osteopatia' },
+    { term: 'dentista', subType: 'Studio Dentistico' },
+  ],
+  'Fitness & CrossFit': [
+    { term: 'palestra', subType: 'Palestra / Fitness' },
+  ],
+  'Studi Professionali': [
+    { term: 'avvocato', subType: 'Studio Legale' },
+    { term: 'commercialista', subType: 'Studio Commercialista' },
+  ],
+  Altro: [
+    { term: 'negozio', subType: 'Attività Locale' },
+  ],
 };
 
 function normalizeName(str: string): string {
@@ -522,6 +550,159 @@ async function raceOverpassMirrors(overpassQuery: string): Promise<any[]> {
   }
 }
 
+// =========================================================================
+// ENGINE 1B: TOMTOM SEARCH API v2 (2,500 free req/day, no credit card)
+// =========================================================================
+async function searchWithTomTom(
+  apiKey: string,
+  categories: LeadCategory[],
+  centerLat: number,
+  centerLng: number,
+  radiusMeters: number,
+  cityLabel: string,
+  onlyWithoutWebsite: boolean,
+  existingNames: string[]
+): Promise<{ results: DiscoveredBusiness[]; error?: string }> {
+  const existingNormalized = new Set(existingNames.map(normalizeName));
+  const seenNormalized = new Set<string>();
+  const results: DiscoveredBusiness[] = [];
+
+  const jobs: Array<{ cat: LeadCategory; term: string; subType: string }> = [];
+  for (const cat of categories.slice(0, 5)) {
+    const list = TOMTOM_QUERIES_BY_CATEGORY[cat] || TOMTOM_QUERIES_BY_CATEGORY['Altro'];
+    for (const item of list) {
+      jobs.push({ cat, term: item.term, subType: item.subType });
+    }
+  }
+
+  const settled = await Promise.allSettled(
+    jobs.slice(0, 8).map(async (job) => {
+      const url = `https://api.tomtom.com/search/2/poiSearch/${encodeURIComponent(
+        job.term
+      )}.json?key=${encodeURIComponent(apiKey)}&lat=${centerLat}&lon=${centerLng}&radius=${Math.min(
+        Math.max(radiusMeters, 500),
+        50000
+      )}&countrySet=IT&language=it-IT&limit=45`;
+
+      const res = await fetch(url);
+      const text = await res.text();
+      if (!res.ok) {
+        let msg = `TomTom HTTP ${res.status}`;
+        try {
+          const errJson = JSON.parse(text);
+          msg = errJson?.errorText || errJson?.detailedError?.message || msg;
+        } catch {
+          // keep status
+        }
+        throw new Error(msg);
+      }
+
+      const json = JSON.parse(text);
+      return { cat: job.cat, defaultSubType: job.subType, items: json.results || [] };
+    })
+  );
+
+  let firstError = '';
+
+  for (const outcome of settled) {
+    if (outcome.status === 'rejected') {
+      if (!firstError) firstError = outcome.reason?.message || 'Errore TomTom Search API';
+      continue;
+    }
+
+    const { cat, defaultSubType, items } = outcome.value;
+    for (const item of items) {
+      const poi = item.poi || {};
+      const addr = item.address || {};
+      const pos = item.position || {};
+
+      const rawName = (poi.name || '').trim();
+      if (!rawName) continue;
+
+      const norm = normalizeName(rawName);
+      if (!norm || existingNormalized.has(norm) || seenNormalized.has(norm)) continue;
+
+      const lat = typeof pos.lat === 'number' ? pos.lat : Number(pos.lat);
+      const lng = typeof pos.lon === 'number' ? pos.lon : Number(pos.lon);
+      if (Number.isNaN(lat) || Number.isNaN(lng)) continue;
+
+      const websiteRaw = (poi.url || '').trim();
+      const socialOnly = websiteRaw ? isSocialOnlyUrl(websiteRaw) : false;
+      const hasOwnWebsite = Boolean(websiteRaw && !socialOnly);
+
+      if (onlyWithoutWebsite && hasOwnWebsite) continue;
+
+      seenNormalized.add(norm);
+
+      const rawPhone = (poi.phone || '').trim();
+      const mobile = isItalianMobile(rawPhone) ? rawPhone : '';
+      const street = addr.streetName
+        ? `${addr.streetName}${addr.streetNumber ? `, ${addr.streetNumber}` : ''}`
+        : addr.freeformAddress || cityLabel || 'Salerno';
+      const zone =
+        addr.municipalitySubdivision || addr.neighbourhood || addr.municipality || cityLabel || 'Salerno';
+      const subType =
+        Array.isArray(poi.categories) && poi.categories[0] ? poi.categories[0] : defaultSubType;
+
+      let instagram = '';
+      let facebook = '';
+      if (websiteRaw.toLowerCase().includes('instagram.com')) instagram = websiteRaw;
+      if (websiteRaw.toLowerCase().includes('facebook.com')) facebook = websiteRaw;
+
+      let presenceType: OnlinePresenceType = 'No Site Found';
+      let currentOnlinePresence = 'Nessun sito web su TomTom';
+      if (hasOwnWebsite) {
+        presenceType = 'Sito Obsoleto / Lento';
+        currentOnlinePresence = `Sito rilevato: ${websiteRaw}`;
+      } else if (socialOnly) {
+        presenceType = 'Social Only';
+        currentOnlinePresence = `Solo Social/Portale (${websiteRaw})`;
+      }
+
+      const pitch = buildPitchForBusiness(rawName, cat, subType, zone, hasOwnWebsite, websiteRaw);
+
+      results.push({
+        tempId: `tomtom-${item.id || `${lat}-${lng}`}`,
+        name: rawName,
+        category: cat,
+        osmSubType: subType,
+        address: street,
+        zone,
+        phone: rawPhone,
+        mobile,
+        email: '',
+        instagram,
+        facebook,
+        website: hasOwnWebsite ? websiteRaw : '',
+        hasOwnWebsite,
+        currentOnlinePresence,
+        presenceType,
+        painPoint: pitch.painPoint,
+        hook: pitch.hook,
+        suggestedPlan: pitch.suggestedPlan,
+        estimatedValue: pitch.estimatedValue,
+        lat,
+        lng,
+        sourceEngine: 'tomtom',
+      });
+    }
+  }
+
+  if (results.length === 0 && firstError) {
+    return { results: [], error: firstError };
+  }
+
+  results.sort((a, b) => {
+    if (a.hasOwnWebsite !== b.hasOwnWebsite) return a.hasOwnWebsite ? 1 : -1;
+    const aHasPhone = a.mobile || a.phone ? 1 : 0;
+    const bHasPhone = b.mobile || b.phone ? 1 : 0;
+    if (aHasPhone !== bHasPhone) return bHasPhone - aHasPhone;
+    return a.name.localeCompare(b.name);
+  });
+
+  return { results: results.slice(0, 100) };
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
@@ -534,6 +715,7 @@ export async function POST(req: NextRequest) {
       existingNames = [],
       cityLabel = 'Salerno',
       googleApiKey = '',
+      tomtomApiKey = '',
     } = body as {
       categories?: LeadCategory[];
       centerLat?: number;
@@ -543,6 +725,7 @@ export async function POST(req: NextRequest) {
       existingNames?: string[];
       cityLabel?: string;
       googleApiKey?: string;
+      tomtomApiKey?: string;
     };
 
     const targetCategories: LeadCategory[] =
@@ -552,7 +735,46 @@ export async function POST(req: NextRequest) {
 
     const clampedRadius = Math.min(Math.max(Number(radiusMeters) || 3500, 500), 25000);
 
-    // 1. If a Google Places API Key is available (client setting or server env), use Google Maps!
+    // 1. TomTom Search API (if TomTom key provided)
+    const effectiveTomTomKey =
+      (tomtomApiKey || '').trim() ||
+      process.env.TOMTOM_API_KEY ||
+      process.env.NEXT_PUBLIC_TOMTOM_API_KEY ||
+      '';
+
+    if (effectiveTomTomKey) {
+      const tRes = await searchWithTomTom(
+        effectiveTomTomKey,
+        targetCategories,
+        Number(centerLat),
+        Number(centerLng),
+        clampedRadius,
+        cityLabel,
+        onlyWithoutWebsite,
+        existingNames
+      );
+
+      if (tRes.error && tRes.results.length === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            engine: 'tomtom',
+            error: `Errore TomTom Search API: ${tRes.error}`,
+            results: [],
+          },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        engine: 'tomtom',
+        count: tRes.results.length,
+        results: tRes.results,
+      });
+    }
+
+    // 2. Google Places API (if Google key provided)
     const effectiveGoogleKey =
       (googleApiKey || '').trim() ||
       process.env.GOOGLE_PLACES_API_KEY ||

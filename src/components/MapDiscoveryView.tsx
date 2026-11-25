@@ -143,12 +143,24 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
   const [selectedDiscoverIds, setSelectedDiscoverIds] = useState<Set<string>>(new Set());
   const [addedDiscoverIds, setAddedDiscoverIds] = useState<Set<string>>(new Set());
   const [activeDiscoverId, setActiveDiscoverId] = useState<string | null>(null);
-  const [discoverEngine, setDiscoverEngine] = useState<'google' | 'osm' | null>(null);
+  const [discoverEngine, setDiscoverEngine] = useState<'google' | 'tomtom' | 'osm' | null>(null);
+  const [tomtomApiKey, setTomtomApiKey] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return localStorage.getItem('southdv_tomtom_api_key') || '';
+  });
   const [googleApiKey, setGoogleApiKey] = useState<string>(() => {
     if (typeof window === 'undefined') return '';
     return localStorage.getItem('southdv_google_places_key') || '';
   });
   const [showKeyConfig, setShowKeyConfig] = useState(false);
+
+  const handleSaveTomTomKey = (val: string) => {
+    setTomtomApiKey(val);
+    if (typeof window !== 'undefined') {
+      if (val.trim()) localStorage.setItem('southdv_tomtom_api_key', val.trim());
+      else localStorage.removeItem('southdv_tomtom_api_key');
+    }
+  };
 
   const handleSaveGoogleKey = (val: string) => {
     setGoogleApiKey(val);
@@ -553,7 +565,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
       popupEl.innerHTML = `
         <div class="pr-4">
           <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">
-            ${biz.sourceEngine === 'google' ? '🔍 Google Maps' : '✨ OpenStreetMap'} · ${catVis.emoji} ${escapeHtml(biz.osmSubType)}
+            ${biz.sourceEngine === 'google' ? '🔍 Google Maps' : biz.sourceEngine === 'tomtom' ? '🧭 TomTom Search' : '✨ OpenStreetMap'} · ${catVis.emoji} ${escapeHtml(biz.osmSubType)}
           </div>
           <div class="text-sm font-black text-white leading-tight mt-0.5">${escapeHtml(biz.name)}</div>
         </div>
@@ -708,6 +720,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
           existingNames: leads.map((l) => l.name),
           cityLabel,
           googleApiKey: googleApiKey.trim(),
+          tomtomApiKey: tomtomApiKey.trim(),
         }),
       });
 
@@ -920,14 +933,20 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
               type="button"
               onClick={() => setShowKeyConfig((v) => !v)}
               className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded border transition-colors ${
-                googleApiKey.trim()
-                  ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
-                  : 'bg-[#090a0c] text-gray-300 border-brand-border hover:border-blue-400'
+                tomtomApiKey.trim() || googleApiKey.trim()
+                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                  : 'bg-[#090a0c] text-gray-300 border-brand-border hover:border-emerald-400'
               }`}
-              title="Collega Google Places API per cercare tutte le attività di Google Maps sulla mappa"
+              title="Collega TomTom Search API (gratis senza carta) o Google Places API"
             >
               <KeyRound className="h-3 w-3" />
-              <span>{googleApiKey.trim() ? 'Google Maps Attivo ✓' : 'Collega Google Maps API'}</span>
+              <span>
+                {tomtomApiKey.trim()
+                  ? 'TomTom Attivo ✓'
+                  : googleApiKey.trim()
+                    ? 'Google Maps Attivo ✓'
+                    : 'Collega API Ricerca (TomTom)'}
+              </span>
             </button>
           </div>
 
@@ -974,18 +993,27 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
           </div>
 
           {showKeyConfig && (
-            <div className="w-full mt-1 pt-2 border-t border-emerald-500/20 flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="text-blue-300 font-bold">🔑 Chiave Google Places API (New):</span>
-              <input
-                type="password"
-                value={googleApiKey}
-                onChange={(e) => handleSaveGoogleKey(e.target.value)}
-                placeholder="Incolla AIzaSy... (salvata solo nel tuo browser)"
-                className="flex-1 min-w-[240px] max-w-md rounded-md border border-blue-500/40 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-blue-400 focus:outline-none"
-              />
-              <span className="text-gray-400 text-[10px]">
-                Abilita &ldquo;Places API (New)&rdquo; su Google Cloud (200$/mese gratis inclusi). In alternativa imposta <code className="text-blue-300">GOOGLE_PLACES_API_KEY</code> su Vercel.
-              </span>
+            <div className="w-full mt-1 pt-2 border-t border-emerald-500/20 grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-emerald-300 font-bold">🧭 TomTom API Key (Gratis, 0 carte):</span>
+                <input
+                  type="password"
+                  value={tomtomApiKey}
+                  onChange={(e) => handleSaveTomTomKey(e.target.value)}
+                  placeholder="Incolla chiave TomTom (2.500/giorno gratis)..."
+                  className="flex-1 min-w-[200px] rounded-md border border-emerald-500/40 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-emerald-400 focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-blue-300 font-bold">🔑 Google Places API (Opzionale):</span>
+                <input
+                  type="password"
+                  value={googleApiKey}
+                  onChange={(e) => handleSaveGoogleKey(e.target.value)}
+                  placeholder="Oppure incolla AIzaSy... (Google Cloud)"
+                  className="flex-1 min-w-[200px] rounded-md border border-blue-500/40 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-blue-400 focus:outline-none"
+                />
+              </div>
             </div>
           )}
         </div>
@@ -1046,21 +1074,25 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
                     <span className={`px-2 py-0.5 rounded font-bold border ${
                       discoverEngine === 'google'
                         ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
-                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                        : discoverEngine === 'tomtom'
+                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                     }`}>
                       {discoverEngine === 'google'
                         ? '🔍 Motore: Google Maps Places'
-                        : '🗺️ Motore: OpenStreetMap + Photon'}
+                        : discoverEngine === 'tomtom'
+                          ? '🧭 Motore: TomTom Search'
+                          : '🗺️ Motore: OpenStreetMap + Photon'}
                     </span>
-                    {discoverEngine !== 'google' && (
+                    {discoverEngine === 'osm' && (
                       <button
                         onClick={() => {
                           setShowDiscoverBar(true);
                           setShowKeyConfig(true);
                         }}
-                        className="text-blue-400 hover:underline font-semibold"
+                        className="text-emerald-400 hover:underline font-semibold"
                       >
-                        Usa Google Maps →
+                        Collega TomTom / Google →
                       </button>
                     )}
                   </div>

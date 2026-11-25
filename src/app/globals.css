@@ -67,6 +67,10 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
+.southdv-map-dark-tiles .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(92%) saturate(80%);
+}
+
 .southdv-dark-popup .leaflet-popup-content-wrapper {
   background: #121417 !important;
   color: #e7e9ea !important;

@@ -50,7 +50,7 @@ interface MapDiscoveryViewProps {
   onTrackContact: () => void;
 }
 
-type MapTileTheme = 'dark' | 'street' | 'light';
+type MapTileTheme = 'dark' | 'street' | 'satellite';
 type LeadFilterMode = 'da_contattare' | 'all' | 'in_corso';
 type SidebarMode = 'crm' | 'discover';
 
@@ -60,18 +60,18 @@ const TILE_LAYERS: Record<
 > = {
   dark: {
     label: 'Dark Studio',
-    url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri, OpenStreetMap contributors',
   },
   street: {
     label: 'Stradale',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri, OpenStreetMap contributors',
   },
-  light: {
-    label: 'Chiara',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
+  satellite: {
+    label: 'Satellite',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: '&copy; Esri, Maxar',
   },
 };
 
@@ -1270,7 +1270,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
         </aside>
 
         {/* Right Interactive Map Area */}
-        <div className="relative flex-1 min-h-[260px] bg-[#090a0c]">
+        <div className={`relative flex-1 min-h-[260px] bg-[#090a0c] ${tileTheme === 'dark' ? 'southdv-map-dark-tiles' : ''}`}>
           <div ref={mapContainerRef} className="absolute inset-0 z-0" />
 
           {/* Floating Top-Left Legend */}

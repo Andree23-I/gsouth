@@ -27,9 +27,83 @@ export interface DiscoveredBusiness {
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
 ];
+
+const NOMINATIM_CATEGORY_TERMS: Record<LeadCategory, string[]> = {
+  'Ristorazione & Food': ['ristorante', 'pizzeria', 'trattoria'],
+  'Fotografi & Wedding': ['fotografo'],
+  'Barber & Beauty': ['barbiere', 'parrucchiere', 'centro estetico'],
+  'Salute & Fisioterapia': ['fisioterapia', 'dentista', 'studio medico'],
+  'Fitness & CrossFit': ['palestra', 'fitness'],
+  'Studi Professionali': ['avvocato', 'commercialista', 'architetto'],
+  Altro: ['negozio', 'studio'],
+};
+
+async function fallbackNominatimSearch(
+  categories: LeadCategory[],
+  centerLat: number,
+  centerLng: number,
+  radiusMeters: number
+): Promise<any[]> {
+  const degLat = radiusMeters / 111000;
+  const degLng = radiusMeters / (111000 * Math.cos((centerLat * Math.PI) / 180));
+  const left = (centerLng - degLng).toFixed(4);
+  const right = (centerLng + degLng).toFixed(4);
+  const top = (centerLat + degLat).toFixed(4);
+  const bottom = (centerLat - degLat).toFixed(4);
+  const viewbox = `${left},${top},${right},${bottom}`;
+
+  const queries: Array<{ term: string; category: LeadCategory }> = [];
+  for (const cat of categories.slice(0, 4)) {
+    const terms = NOMINATIM_CATEGORY_TERMS[cat] || ['attività'];
+    queries.push({ term: terms[0], category: cat });
+  }
+
+  const collected: any[] = [];
+  for (const q of queries) {
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q.term)}&format=jsonv2&addressdetails=1&extratags=1&countrycodes=it&viewbox=${viewbox}&bounded=1&limit=18`;
+      const res = await fetch(url, {
+        headers: {
+          Accept: 'application/json',
+          'User-Agent': 'southdv-crm/1.0 (https://southdvstudio.eu)',
+        },
+      });
+      if (!res.ok) continue;
+      const items = await res.json();
+      if (!Array.isArray(items)) continue;
+      for (const item of items) {
+        const extra = item.extratags || {};
+        const addr = item.address || {};
+        collected.push({
+          type: item.osm_type || 'node',
+          id: item.osm_id || item.place_id,
+          lat: parseFloat(item.lat),
+          lon: parseFloat(item.lon),
+          tags: {
+            ...extra,
+            name: item.name || addr[item.addresstype] || item.display_name?.split(',')[0],
+            amenity: item.category === 'amenity' ? item.type : extra.amenity,
+            shop: item.category === 'shop' ? item.type : extra.shop,
+            leisure: item.category === 'leisure' ? item.type : extra.leisure,
+            healthcare: item.category === 'healthcare' ? item.type : extra.healthcare,
+            office: item.category === 'office' ? item.type : extra.office,
+            'addr:street': addr.road || addr.pedestrian || '',
+            'addr:housenumber': addr.house_number || '',
+            'addr:suburb': addr.suburb || addr.quarter || addr.neighbourhood || '',
+            'addr:city': addr.city || addr.town || addr.village || 'Salerno',
+          },
+          _fallbackCategory: q.category,
+        });
+      }
+    } catch {
+      // ignore single query errors
+    }
+  }
+  return collected;
+}
 
 function buildCategorySelectors(category: LeadCategory, lat: number, lng: number, radius: number): string[] {
   const around = `(around:${radius},${lat},${lng})`;
@@ -267,11 +341,12 @@ out center 180;
     for (const endpoint of OVERPASS_ENDPOINTS) {
       try {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 14000);
+        const timer = setTimeout(() => controller.abort(), 9000);
 
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: {
+            Accept: 'application/json',
             'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
             'User-Agent': 'southdv-crm/1.0 (https://southdvstudio.eu)',
           },
@@ -282,10 +357,13 @@ out center 180;
         clearTimeout(timer);
 
         if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json.elements)) {
-            elements = json.elements;
-            break;
+          const text = await res.text();
+          if (text.trim().startsWith('{')) {
+            const json = JSON.parse(text);
+            if (Array.isArray(json.elements) && json.elements.length > 0) {
+              elements = json.elements;
+              break;
+            }
           }
         } else {
           lastError = `Overpass HTTP ${res.status}`;
@@ -295,11 +373,21 @@ out center 180;
       }
     }
 
+    // Automatic fallback to Nominatim viewbox search if Overpass servers are busy
+    if (elements.length === 0) {
+      elements = await fallbackNominatimSearch(
+        targetCategories,
+        Number(centerLat),
+        Number(centerLng),
+        clampedRadius
+      );
+    }
+
     if (elements.length === 0 && lastError) {
       return NextResponse.json(
         {
           success: false,
-          error: `Servizio mappe OpenStreetMap momentaneamente occupato (${lastError}). Riprova tra qualche secondo o riduci il raggio.`,
+          error: `Servizio mappe momentaneamente occupato (${lastError}). Riprova tra qualche secondo.`,
           results: [],
         },
         { status: 502 }

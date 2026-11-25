@@ -19,6 +19,7 @@ import {
   Target,
   Mail,
   CreditCard,
+  MapPin,
 } from 'lucide-react';
 
 interface CompactHeaderProps {
@@ -36,8 +37,8 @@ interface CompactHeaderProps {
   onResetData: () => void;
   onClearAll: () => void;
   cloudStatus: 'synced' | 'syncing' | 'local';
-  activeMainTab: 'outbound' | 'email' | 'inbound' | 'subscriptions';
-  onMainTabChange: (tab: 'outbound' | 'email' | 'inbound' | 'subscriptions') => void;
+  activeMainTab: 'outbound' | 'map' | 'email' | 'inbound' | 'subscriptions';
+  onMainTabChange: (tab: 'outbound' | 'map' | 'email' | 'inbound' | 'subscriptions') => void;
   inboundCount: number;
   newInboundCount: number;
   activeSubscriptionsCount?: number;
@@ -114,6 +115,23 @@ export const CompactHeader: React.FC<CompactHeaderProps> = ({
               <span>Pipeline Outbound</span>
               <span className={`text-[10px] px-1 py-0.2 rounded-full ${activeMainTab === 'outbound' ? 'bg-black/20 text-black' : 'bg-gray-800 text-gray-300'}`}>
                 {leads.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => onMainTabChange('map')}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                activeMainTab === 'map'
+                  ? 'bg-amber-500 text-black'
+                  : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              <MapPin className={`h-3.5 w-3.5 ${activeMainTab === 'map' ? 'text-black' : 'text-amber-400'}`} />
+              <span>Mappa &amp; Scopri</span>
+              <span className={`text-[10px] px-1 py-0.2 rounded-full font-bold ${
+                activeMainTab === 'map' ? 'bg-black/20 text-black' : 'bg-amber-500/20 text-amber-400'
+              }`}>
+                {statusCounts['da_contattare'] || 0}
               </span>
             </button>
 

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import dynamic from 'next/dynamic';
 import { CompanyLead, LeadStatus } from '../types/crm';
 import { InboundDraftRequest, InboundStatus } from '../types/inboundLead';
 import {
@@ -43,9 +44,21 @@ import { AddLeadModal } from '../components/AddLeadModal';
 import { TemplatesModal } from '../components/TemplatesModal';
 import { ExportImportModal } from '../components/ExportImportModal';
 
+const MapDiscoveryView = dynamic(
+  () => import('../components/MapDiscoveryView').then((mod) => mod.MapDiscoveryView),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-full w-full flex items-center justify-center rounded-xl border border-brand-border bg-[#0d0f12] text-xs text-gray-400">
+        Caricamento mappa interattiva di Salerno...
+      </div>
+    ),
+  }
+);
+
 export default function CrmDashboardPage() {
   const [mounted, setMounted] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'email' | 'inbound' | 'subscriptions'>('outbound');
+  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'map' | 'email' | 'inbound' | 'subscriptions'>('outbound');
 
   // Outbound Leads
   const [leads, setLeads] = useState<CompanyLead[]>(INITIAL_LEADS);
@@ -421,6 +434,14 @@ export default function CrmDashboardPage() {
               onTrackContact={handleIncrementDaily}
             />
           )
+        ) : activeMainTab === 'map' ? (
+          <MapDiscoveryView
+            leads={leads}
+            onSelectLead={handleOpenLead}
+            onAddLead={handleAddLead}
+            onAdvanceStatus={handleAdvanceStatus}
+            onTrackContact={handleIncrementDaily}
+          />
         ) : activeMainTab === 'email' ? (
           <EmailOutboundView
             leads={leads}

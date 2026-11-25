@@ -78,12 +78,12 @@ const TILE_LAYERS: Record<
 };
 
 const SEARCH_AREAS = [
-  { id: 'salerno-centro', label: 'Salerno Centro (3.5 km)', lat: 40.6805, lng: 14.7692, radius: 3500 },
-  { id: 'salerno-all', label: 'Salerno + Dintorni (7 km)', lat: 40.6745, lng: 14.785, radius: 7000 },
-  { id: 'pontecagnano', label: 'Pontecagnano / San Leonardo (5 km)', lat: 40.648, lng: 14.855, radius: 5000 },
-  { id: 'cava-vietri', label: "Cava de' Tirreni & Vietri (5 km)", lat: 40.692, lng: 14.712, radius: 5000 },
+  { id: 'salerno-centro', label: 'Salerno Città Completa (6 km)', lat: 40.672, lng: 14.782, radius: 6000 },
+  { id: 'salerno-all', label: 'Salerno + Provincia Vicina (10 km)', lat: 40.670, lng: 14.795, radius: 10000 },
+  { id: 'pontecagnano', label: 'Pontecagnano / San Leonardo (6 km)', lat: 40.648, lng: 14.855, radius: 6000 },
+  { id: 'cava-vietri', label: "Cava de' Tirreni & Vietri (6 km)", lat: 40.692, lng: 14.712, radius: 6000 },
   { id: 'battipaglia', label: 'Battipaglia / Bellizzi (6 km)', lat: 40.6122, lng: 14.9798, radius: 6000 },
-  { id: 'costiera', label: 'Costiera Amalfitana (12 km)', lat: 40.634, lng: 14.602, radius: 12000 },
+  { id: 'costiera', label: 'Costiera Amalfitana (14 km)', lat: 40.634, lng: 14.602, radius: 14000 },
 ];
 
 const CATEGORY_OPTIONS: Array<{ value: LeadCategory | 'auto'; label: string }> = [
@@ -136,6 +136,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
   const [discoverCategory, setDiscoverCategory] = useState<LeadCategory | 'auto'>('auto');
   const [discoverAreaId, setDiscoverAreaId] = useState<string>('salerno-centro');
   const [websiteFilter, setWebsiteFilter] = useState<'all' | 'without_website' | 'with_website'>('all');
+  const [customQuery, setCustomQuery] = useState('');
   const [useViewportCenter, setUseViewportCenter] = useState(false);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoverError, setDiscoverError] = useState<string | null>(null);
@@ -717,6 +718,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
           centerLng,
           radiusMeters: area.radius,
           websiteFilter,
+          customQuery: customQuery.trim(),
           existingNames: leads.map((l) => l.name),
           cityLabel,
           googleApiKey: googleApiKey.trim(),
@@ -892,6 +894,18 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
                 </option>
               ))}
             </select>
+
+            <input
+              type="text"
+              value={customQuery}
+              onChange={(e) => setCustomQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleDiscoverSimilar();
+              }}
+              placeholder="Nome o parola chiave (opz.)..."
+              className="w-44 rounded-md border border-emerald-500/30 bg-[#090a0c] px-2.5 py-1 text-[11px] text-white placeholder-gray-500 focus:border-emerald-400 focus:outline-none"
+              title="Lascia vuoto per cercare per categoria, oppure scrivi es. 'pizzeria', 'bar', 'osteopata' o il nome di un locale"
+            />
 
             <select
               value={discoverAreaId}

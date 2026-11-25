@@ -79,31 +79,37 @@ const GOOGLE_QUERIES_BY_CATEGORY: Record<LeadCategory, { query: string; subType:
   Altro: { query: 'attività commerciale negozio', subType: 'Attività Locale' },
 };
 
-const TOMTOM_QUERIES_BY_CATEGORY: Record<LeadCategory, Array<{ term: string; subType: string }>> = {
+const TOMTOM_QUERIES_BY_CATEGORY: Record<
+  LeadCategory,
+  Array<{ type: 'category' | 'poi'; value: string; subType: string }>
+> = {
   'Ristorazione & Food': [
-    { term: 'ristorante', subType: 'Ristorante' },
-    { term: 'pizzeria', subType: 'Pizzeria' },
+    { type: 'category', value: '7315,9376', subType: 'Ristorante / Locale Food' },
+    { type: 'poi', value: 'pizzeria', subType: 'Pizzeria' },
   ],
   'Fotografi & Wedding': [
-    { term: 'fotografo', subType: 'Studio Fotografico' },
+    { type: 'poi', value: 'fotografo', subType: 'Studio Fotografico' },
+    { type: 'poi', value: 'foto', subType: 'Studio Foto / Stampa' },
   ],
   'Barber & Beauty': [
-    { term: 'parrucchiere', subType: 'Parrucchiere / Barber' },
-    { term: 'centro estetico', subType: 'Centro Estetico' },
+    { type: 'poi', value: 'parrucchiere', subType: 'Parrucchiere' },
+    { type: 'poi', value: 'barbiere', subType: 'Barber Shop' },
+    { type: 'poi', value: 'estetica', subType: 'Centro Estetico' },
   ],
   'Salute & Fisioterapia': [
-    { term: 'fisioterapia', subType: 'Fisioterapia / Osteopatia' },
-    { term: 'dentista', subType: 'Studio Dentistico' },
+    { type: 'category', value: '9663,9373,9374', subType: 'Salute / Studio Medico' },
+    { type: 'poi', value: 'fisioterapia', subType: 'Fisioterapia / Osteopatia' },
   ],
   'Fitness & CrossFit': [
-    { term: 'palestra', subType: 'Palestra / Fitness' },
+    { type: 'category', value: '7320', subType: 'Palestra / Centro Sportivo' },
+    { type: 'poi', value: 'palestra', subType: 'Palestra / Fitness' },
   ],
   'Studi Professionali': [
-    { term: 'avvocato', subType: 'Studio Legale' },
-    { term: 'commercialista', subType: 'Studio Commercialista' },
+    { type: 'poi', value: 'avvocato', subType: 'Studio Legale' },
+    { type: 'poi', value: 'commercialista', subType: 'Studio Commercialista' },
   ],
   Altro: [
-    { term: 'negozio', subType: 'Attività Locale' },
+    { type: 'category', value: '9361', subType: 'Attività Commerciale' },
   ],
 };
 
@@ -229,15 +235,20 @@ async function searchWithGooglePlaces(
   radiusMeters: number,
   cityLabel: string,
   websiteFilter: WebsiteFilterMode,
-  existingNames: string[]
+  existingNames: string[],
+  customQuery = ''
 ): Promise<{ results: DiscoveredBusiness[]; error?: string }> {
   const existingNormalized = new Set(existingNames.map(normalizeName));
   const seenNormalized = new Set<string>();
   const results: DiscoveredBusiness[] = [];
 
-  const tasks = categories.slice(0, 5).map(async (cat) => {
+  const targetList = customQuery.trim() ? [categories[0] || ('Altro' as LeadCategory)] : categories.slice(0, 6);
+
+  const tasks = targetList.map(async (cat) => {
     const cfg = GOOGLE_QUERIES_BY_CATEGORY[cat] || GOOGLE_QUERIES_BY_CATEGORY['Altro'];
-    const textQuery = `${cfg.query} ${cityLabel || 'Salerno'}`;
+    const textQuery = customQuery.trim()
+      ? `${customQuery.trim()} ${cityLabel || 'Salerno'}`
+      : `${cfg.query} ${cityLabel || 'Salerno'}`;
 
     const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
       method: 'POST',
@@ -449,7 +460,8 @@ async function searchPhotonByTags(
   centerLat: number,
   centerLng: number,
   radiusMeters: number,
-  cityLabel: string
+  cityLabel: string,
+  customQuery = ''
 ): Promise<any[]> {
   const degLat = radiusMeters / 111000;
   const degLng = radiusMeters / (111000 * Math.cos((centerLat * Math.PI) / 180));
@@ -458,25 +470,38 @@ async function searchPhotonByTags(
   const minLng = centerLng - degLng;
   const maxLng = centerLng + degLng;
 
-  const jobs: Array<{ cat: LeadCategory; tag: string; subType: string }> = [];
-  for (const cat of categories.slice(0, 5)) {
-    const tagList = PHOTON_TAGS_BY_CATEGORY[cat] || PHOTON_TAGS_BY_CATEGORY['Altro'];
-    for (const t of tagList.slice(0, 2)) {
-      jobs.push({ cat, tag: t.tag, subType: t.subType });
+  const jobs: Array<{ cat: LeadCategory; tag?: string; qText?: string; subType: string }> = [];
+  const cityQuery = cityLabel && cityLabel !== 'Zona Mappa' ? cityLabel.split('/')[0].trim() : 'Salerno';
+
+  if (customQuery.trim()) {
+    jobs.push({
+      cat: categories[0] || 'Altro',
+      qText: `${customQuery.trim()} ${cityQuery}`,
+      subType: `Ricerca "${customQuery.trim()}"`,
+    });
+  } else {
+    for (const cat of categories.slice(0, 6)) {
+      const tagList = PHOTON_TAGS_BY_CATEGORY[cat] || PHOTON_TAGS_BY_CATEGORY['Altro'];
+      for (const t of tagList.slice(0, 2)) {
+        jobs.push({ cat, tag: t.tag, subType: t.subType });
+      }
     }
   }
 
-  const cityQuery = cityLabel && cityLabel !== 'Zona Mappa' ? cityLabel.split('/')[0].trim() : 'Salerno';
   const collected: any[] = [];
 
   await Promise.allSettled(
-    jobs.slice(0, 8).map(async (job) => {
+    jobs.slice(0, 12).map(async (job) => {
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 4500);
-        const url = `https://photon.komoot.io/api/?limit=25&lat=${centerLat}&lon=${centerLng}&osm_tag=${encodeURIComponent(
-          job.tag
-        )}&q=${encodeURIComponent(cityQuery)}`;
+        const url = job.qText
+          ? `https://photon.komoot.io/api/?limit=35&lat=${centerLat}&lon=${centerLng}&q=${encodeURIComponent(
+              job.qText
+            )}`
+          : `https://photon.komoot.io/api/?limit=30&lat=${centerLat}&lon=${centerLng}&osm_tag=${encodeURIComponent(
+              job.tag || 'amenity:restaurant'
+            )}&q=${encodeURIComponent(cityQuery)}`;
         const res = await fetch(url, { signal: controller.signal });
         clearTimeout(timer);
         if (!res.ok) return;
@@ -569,28 +594,46 @@ async function searchWithTomTom(
   radiusMeters: number,
   cityLabel: string,
   websiteFilter: WebsiteFilterMode,
-  existingNames: string[]
+  existingNames: string[],
+  customQuery = ''
 ): Promise<{ results: DiscoveredBusiness[]; error?: string }> {
   const existingNormalized = new Set(existingNames.map(normalizeName));
   const seenNormalized = new Set<string>();
   const results: DiscoveredBusiness[] = [];
 
-  const jobs: Array<{ cat: LeadCategory; term: string; subType: string }> = [];
-  for (const cat of categories.slice(0, 5)) {
-    const list = TOMTOM_QUERIES_BY_CATEGORY[cat] || TOMTOM_QUERIES_BY_CATEGORY['Altro'];
-    for (const item of list) {
-      jobs.push({ cat, term: item.term, subType: item.subType });
+  const jobs: Array<{ cat: LeadCategory; type: 'category' | 'poi'; value: string; subType: string }> = [];
+  if (customQuery.trim()) {
+    jobs.push({
+      cat: categories[0] || 'Altro',
+      type: 'poi',
+      value: customQuery.trim(),
+      subType: `Ricerca "${customQuery.trim()}"`,
+    });
+  } else {
+    for (const cat of categories.slice(0, 6)) {
+      const list = TOMTOM_QUERIES_BY_CATEGORY[cat] || TOMTOM_QUERIES_BY_CATEGORY['Altro'];
+      for (const item of list) {
+        jobs.push({ cat, type: item.type, value: item.value, subType: item.subType });
+      }
     }
   }
 
+  const clampedR = Math.min(Math.max(radiusMeters, 500), 50000);
+
   const settled = await Promise.allSettled(
-    jobs.slice(0, 8).map(async (job) => {
-      const url = `https://api.tomtom.com/search/2/poiSearch/${encodeURIComponent(
-        job.term
-      )}.json?key=${encodeURIComponent(apiKey)}&lat=${centerLat}&lon=${centerLng}&radius=${Math.min(
-        Math.max(radiusMeters, 500),
-        50000
-      )}&countrySet=IT&language=it-IT&limit=45`;
+    jobs.slice(0, 14).map(async (job) => {
+      const url =
+        job.type === 'category'
+          ? `https://api.tomtom.com/search/2/categorySearch/.json?key=${encodeURIComponent(
+              apiKey
+            )}&categorySet=${encodeURIComponent(
+              job.value
+            )}&lat=${centerLat}&lon=${centerLng}&radius=${clampedR}&countrySet=IT&language=it-IT&limit=80`
+          : `https://api.tomtom.com/search/2/poiSearch/${encodeURIComponent(
+              job.value
+            )}.json?key=${encodeURIComponent(
+              apiKey
+            )}&lat=${centerLat}&lon=${centerLng}&radius=${clampedR}&countrySet=IT&language=it-IT&limit=80`;
 
       const res = await fetch(url);
       const text = await res.text();
@@ -708,7 +751,7 @@ async function searchWithTomTom(
     return a.name.localeCompare(b.name);
   });
 
-  return { results: results.slice(0, 100) };
+  return { results: results.slice(0, 160) };
 }
 
 export async function POST(req: NextRequest) {
@@ -718,13 +761,14 @@ export async function POST(req: NextRequest) {
       categories = ['Ristorazione & Food', 'Barber & Beauty'],
       centerLat = 40.6775,
       centerLng = 14.7685,
-      radiusMeters = 3500,
+      radiusMeters = 6000,
       onlyWithoutWebsite = false,
       websiteFilter,
       existingNames = [],
       cityLabel = 'Salerno',
       googleApiKey = '',
       tomtomApiKey = '',
+      customQuery = '',
     } = body as {
       categories?: LeadCategory[];
       centerLat?: number;
@@ -736,6 +780,7 @@ export async function POST(req: NextRequest) {
       cityLabel?: string;
       googleApiKey?: string;
       tomtomApiKey?: string;
+      customQuery?: string;
     };
 
     const effectiveWebsiteFilter: WebsiteFilterMode =
@@ -750,7 +795,7 @@ export async function POST(req: NextRequest) {
         ? categories.slice(0, 6)
         : ['Ristorazione & Food', 'Barber & Beauty', 'Salute & Fisioterapia'];
 
-    const clampedRadius = Math.min(Math.max(Number(radiusMeters) || 3500, 500), 25000);
+    const clampedRadius = Math.min(Math.max(Number(radiusMeters) || 6000, 500), 25000);
 
     // 1. TomTom Search API (if TomTom key provided)
     const effectiveTomTomKey =
@@ -768,7 +813,8 @@ export async function POST(req: NextRequest) {
         clampedRadius,
         cityLabel,
         effectiveWebsiteFilter,
-        existingNames
+        existingNames,
+        customQuery
       );
 
       if (tRes.error && tRes.results.length === 0) {
@@ -807,7 +853,8 @@ export async function POST(req: NextRequest) {
         clampedRadius,
         cityLabel,
         effectiveWebsiteFilter,
-        existingNames
+        existingNames,
+        customQuery
       );
 
       if (gRes.error && gRes.results.length === 0) {
@@ -837,13 +884,14 @@ export async function POST(req: NextRequest) {
     const overpassQuery = `[out:json][timeout:8];(${selectors.join('')});out center 180;`;
 
     const [overpassElements, photonElements] = await Promise.all([
-      raceOverpassMirrors(overpassQuery),
+      customQuery.trim() ? Promise.resolve([]) : raceOverpassMirrors(overpassQuery),
       searchPhotonByTags(
         targetCategories,
         Number(centerLat),
         Number(centerLng),
         clampedRadius,
-        cityLabel
+        cityLabel,
+        customQuery
       ),
     ]);
 
@@ -950,7 +998,7 @@ export async function POST(req: NextRequest) {
       success: true,
       engine: 'osm',
       count: results.length,
-      results: results.slice(0, 90),
+      results: results.slice(0, 160),
     });
   } catch (err: any) {
     console.error('Discover leads error:', err);

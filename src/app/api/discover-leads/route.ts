@@ -23,6 +23,10 @@ export interface DiscoveredBusiness {
   estimatedValue: number;
   lat: number;
   lng: number;
+  rating?: number;
+  userRatingCount?: number;
+  googleMapsUri?: string;
+  sourceEngine?: 'google' | 'osm';
 }
 
 const OVERPASS_ENDPOINTS = [
@@ -31,174 +35,77 @@ const OVERPASS_ENDPOINTS = [
   'https://overpass.kumi.systems/api/interpreter',
 ];
 
-const NOMINATIM_CATEGORY_TERMS: Record<LeadCategory, string[]> = {
-  'Ristorazione & Food': ['ristorante', 'pizzeria', 'trattoria'],
-  'Fotografi & Wedding': ['fotografo'],
-  'Barber & Beauty': ['barbiere', 'parrucchiere', 'centro estetico'],
-  'Salute & Fisioterapia': ['fisioterapia', 'dentista', 'studio medico'],
-  'Fitness & CrossFit': ['palestra', 'fitness'],
-  'Studi Professionali': ['avvocato', 'commercialista', 'architetto'],
-  Altro: ['negozio', 'studio'],
+const PHOTON_TAGS_BY_CATEGORY: Record<LeadCategory, Array<{ tag: string; subType: string }>> = {
+  'Ristorazione & Food': [
+    { tag: 'amenity:restaurant', subType: 'Ristorante / Pizzeria' },
+    { tag: 'amenity:fast_food', subType: 'Rosticceria / Street Food' },
+    { tag: 'amenity:cafe', subType: 'Bar / Pasticceria' },
+  ],
+  'Fotografi & Wedding': [
+    { tag: 'shop:photo', subType: 'Studio Fotografico' },
+    { tag: 'craft:photographer', subType: 'Fotografo' },
+  ],
+  'Barber & Beauty': [
+    { tag: 'shop:hairdresser', subType: 'Parrucchiere / Barber' },
+    { tag: 'shop:beauty', subType: 'Centro Estetico' },
+  ],
+  'Salute & Fisioterapia': [
+    { tag: 'healthcare:physiotherapist', subType: 'Fisioterapia / Osteopatia' },
+    { tag: 'amenity:dentist', subType: 'Studio Dentistico' },
+    { tag: 'amenity:doctors', subType: 'Studio Medico' },
+  ],
+  'Fitness & CrossFit': [
+    { tag: 'leisure:fitness_centre', subType: 'Palestra / Fitness' },
+    { tag: 'leisure:sports_centre', subType: 'Centro Sportivo' },
+  ],
+  'Studi Professionali': [
+    { tag: 'office:lawyer', subType: 'Studio Legale' },
+    { tag: 'office:accountant', subType: 'Studio Commercialista' },
+    { tag: 'office:estate_agent', subType: 'Agenzia Immobiliare' },
+  ],
+  Altro: [
+    { tag: 'shop:bakery', subType: 'Panificio / Pasticceria' },
+    { tag: 'shop:florist', subType: 'Fioraio / Wedding' },
+  ],
 };
 
-async function fallbackNominatimSearch(
-  categories: LeadCategory[],
-  centerLat: number,
-  centerLng: number,
-  radiusMeters: number
-): Promise<any[]> {
-  const degLat = radiusMeters / 111000;
-  const degLng = radiusMeters / (111000 * Math.cos((centerLat * Math.PI) / 180));
-  const left = (centerLng - degLng).toFixed(4);
-  const right = (centerLng + degLng).toFixed(4);
-  const top = (centerLat + degLat).toFixed(4);
-  const bottom = (centerLat - degLat).toFixed(4);
-  const viewbox = `${left},${top},${right},${bottom}`;
+const GOOGLE_QUERIES_BY_CATEGORY: Record<LeadCategory, { query: string; subType: string }> = {
+  'Ristorazione & Food': { query: 'ristorante pizzeria trattoria', subType: 'Ristorazione / Pizzeria' },
+  'Fotografi & Wedding': { query: 'fotografo studio fotografico matrimoni', subType: 'Studio Fotografico' },
+  'Barber & Beauty': { query: 'barbiere parrucchiere centro estetico', subType: 'Barber & Beauty' },
+  'Salute & Fisioterapia': { query: 'fisioterapista osteopata studio medico dentista', subType: 'Salute & Fisioterapia' },
+  'Fitness & CrossFit': { query: 'palestra crossfit centro fitness', subType: 'Palestra / Fitness' },
+  'Studi Professionali': { query: 'studio legale commercialista architetto', subType: 'Studio Professionale' },
+  Altro: { query: 'attività commerciale negozio', subType: 'Attività Locale' },
+};
 
-  const queries: Array<{ term: string; category: LeadCategory }> = [];
-  for (const cat of categories.slice(0, 4)) {
-    const terms = NOMINATIM_CATEGORY_TERMS[cat] || ['attività'];
-    queries.push({ term: terms[0], category: cat });
-  }
-
-  const collected: any[] = [];
-  for (const q of queries) {
-    try {
-      const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q.term)}&format=jsonv2&addressdetails=1&extratags=1&countrycodes=it&viewbox=${viewbox}&bounded=1&limit=18`;
-      const res = await fetch(url, {
-        headers: {
-          Accept: 'application/json',
-          'User-Agent': 'southdv-crm/1.0 (https://southdvstudio.eu)',
-        },
-      });
-      if (!res.ok) continue;
-      const items = await res.json();
-      if (!Array.isArray(items)) continue;
-      for (const item of items) {
-        const extra = item.extratags || {};
-        const addr = item.address || {};
-        collected.push({
-          type: item.osm_type || 'node',
-          id: item.osm_id || item.place_id,
-          lat: parseFloat(item.lat),
-          lon: parseFloat(item.lon),
-          tags: {
-            ...extra,
-            name: item.name || addr[item.addresstype] || item.display_name?.split(',')[0],
-            amenity: item.category === 'amenity' ? item.type : extra.amenity,
-            shop: item.category === 'shop' ? item.type : extra.shop,
-            leisure: item.category === 'leisure' ? item.type : extra.leisure,
-            healthcare: item.category === 'healthcare' ? item.type : extra.healthcare,
-            office: item.category === 'office' ? item.type : extra.office,
-            'addr:street': addr.road || addr.pedestrian || '',
-            'addr:housenumber': addr.house_number || '',
-            'addr:suburb': addr.suburb || addr.quarter || addr.neighbourhood || '',
-            'addr:city': addr.city || addr.town || addr.village || 'Salerno',
-          },
-          _fallbackCategory: q.category,
-        });
-      }
-    } catch {
-      // ignore single query errors
-    }
-  }
-  return collected;
+function normalizeName(str: string): string {
+  return str
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]/g, '');
 }
 
-function buildCategorySelectors(category: LeadCategory, lat: number, lng: number, radius: number): string[] {
-  const around = `(around:${radius},${lat},${lng})`;
-  switch (category) {
-    case 'Ristorazione & Food':
-      return [
-        `nwr["amenity"~"^(restaurant|fast_food|cafe|pub|bar|ice_cream)$"]["name"]${around};`,
-      ];
-    case 'Fotografi & Wedding':
-      return [
-        `nwr["shop"="photo"]["name"]${around};`,
-        `nwr["craft"="photographer"]["name"]${around};`,
-        `nwr["office"="photographer"]["name"]${around};`,
-      ];
-    case 'Barber & Beauty':
-      return [
-        `nwr["shop"~"^(hairdresser|beauty|cosmetics)$"]["name"]${around};`,
-        `nwr["amenity"="spa"]["name"]${around};`,
-      ];
-    case 'Salute & Fisioterapia':
-      return [
-        `nwr["healthcare"~"^(physiotherapist|osteopath|dentist|doctor|clinic)$"]["name"]${around};`,
-        `nwr["amenity"~"^(dentist|clinic|doctors)$"]["name"]${around};`,
-      ];
-    case 'Fitness & CrossFit':
-      return [
-        `nwr["leisure"~"^(fitness_centre|sports_centre)$"]["name"]${around};`,
-      ];
-    case 'Studi Professionali':
-      return [
-        `nwr["office"~"^(lawyer|accountant|architect|estate_agent|notary|consulting)$"]["name"]${around};`,
-      ];
-    default:
-      return [
-        `nwr["shop"~"^(hairdresser|beauty|photo|bakery|pastry)$"]["name"]${around};`,
-      ];
-  }
+function isSocialOnlyUrl(url: string): boolean {
+  const lower = url.toLowerCase();
+  return (
+    lower.includes('facebook.com') ||
+    lower.includes('instagram.com') ||
+    lower.includes('linktr.ee') ||
+    lower.includes('tiktok.com') ||
+    lower.includes('thefork') ||
+    lower.includes('justeat') ||
+    lower.includes('miodottore') ||
+    lower.includes('treatwell') ||
+    lower.includes('fresha') ||
+    lower.includes('matrimonio.com')
+  );
 }
 
-function classifyOsmTags(tags: Record<string, string>, requestedCats: LeadCategory[]): {
-  category: LeadCategory;
-  subType: string;
-} {
-  const amenity = tags.amenity || '';
-  const shop = tags.shop || '';
-  const healthcare = tags.healthcare || '';
-  const leisure = tags.leisure || '';
-  const office = tags.office || '';
-  const craft = tags.craft || '';
-
-  if (['restaurant', 'fast_food', 'cafe', 'pub', 'bar', 'ice_cream'].includes(amenity)) {
-    const labelMap: Record<string, string> = {
-      restaurant: tags.cuisine?.includes('pizza') ? 'Pizzeria / Ristorante' : 'Ristorante',
-      fast_food: 'Rosticceria / Street Food',
-      cafe: 'Bar / Caffetteria',
-      pub: 'Pub / Bistrot',
-      bar: 'Cocktail Bar',
-      ice_cream: 'Gelateria / Pasticceria',
-    };
-    return { category: 'Ristorazione & Food', subType: labelMap[amenity] || 'Ristorazione' };
-  }
-
-  if (shop === 'photo' || craft === 'photographer' || office === 'photographer') {
-    return { category: 'Fotografi & Wedding', subType: 'Studio Fotografico' };
-  }
-
-  if (['hairdresser', 'beauty', 'cosmetics'].includes(shop) || amenity === 'spa') {
-    const sub =
-      shop === 'hairdresser'
-        ? 'Parrucchiere / Barber'
-        : shop === 'beauty'
-          ? 'Centro Estetico'
-          : 'Beauty & Wellness';
-    return { category: 'Barber & Beauty', subType: sub };
-  }
-
-  if (healthcare || ['dentist', 'clinic', 'doctors'].includes(amenity)) {
-    const sub =
-      healthcare === 'physiotherapist' || healthcare === 'osteopath'
-        ? 'Fisioterapia / Osteopatia'
-        : healthcare === 'dentist' || amenity === 'dentist'
-          ? 'Studio Dentistico'
-          : 'Studio Medico / Salute';
-    return { category: 'Salute & Fisioterapia', subType: sub };
-  }
-
-  if (['fitness_centre', 'sports_centre'].includes(leisure)) {
-    return { category: 'Fitness & CrossFit', subType: 'Palestra / Centro Fitness' };
-  }
-
-  if (office) {
-    return { category: 'Studi Professionali', subType: 'Studio Professionale' };
-  }
-
-  return { category: requestedCats[0] || 'Altro', subType: 'Attività Locale' };
+function isItalianMobile(rawPhone: string): boolean {
+  const digits = rawPhone.replace(/[^\d]/g, '');
+  return digits.startsWith('3') || digits.startsWith('393');
 }
 
 function buildPitchForBusiness(
@@ -275,25 +182,344 @@ function buildPitchForBusiness(
   };
 }
 
-function normalizeName(str: string): string {
-  return str
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
+// =========================================================================
+// ENGINE 1: GOOGLE PLACES API (NEW) - Real Google Maps Search Engine
+// =========================================================================
+async function searchWithGooglePlaces(
+  apiKey: string,
+  categories: LeadCategory[],
+  centerLat: number,
+  centerLng: number,
+  radiusMeters: number,
+  cityLabel: string,
+  onlyWithoutWebsite: boolean,
+  existingNames: string[]
+): Promise<{ results: DiscoveredBusiness[]; error?: string }> {
+  const existingNormalized = new Set(existingNames.map(normalizeName));
+  const seenNormalized = new Set<string>();
+  const results: DiscoveredBusiness[] = [];
+
+  const tasks = categories.slice(0, 5).map(async (cat) => {
+    const cfg = GOOGLE_QUERIES_BY_CATEGORY[cat] || GOOGLE_QUERIES_BY_CATEGORY['Altro'];
+    const textQuery = `${cfg.query} ${cityLabel || 'Salerno'}`;
+
+    const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask':
+          'places.id,places.displayName,places.formattedAddress,places.shortFormattedAddress,places.location,places.nationalPhoneNumber,places.internationalPhoneNumber,places.websiteUri,places.googleMapsUri,places.rating,places.userRatingCount,places.primaryTypeDisplayName',
+      },
+      body: JSON.stringify({
+        textQuery,
+        languageCode: 'it',
+        regionCode: 'IT',
+        maxResultCount: 20,
+        locationBias: {
+          circle: {
+            center: { latitude: centerLat, longitude: centerLng },
+            radius: Math.min(Math.max(radiusMeters, 500), 50000),
+          },
+        },
+      }),
+    });
+
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json?.error?.message || `Google Places HTTP ${res.status}`);
+    }
+
+    return { cat, defaultSubType: cfg.subType, places: json.places || [] };
+  });
+
+  const settled = await Promise.allSettled(tasks);
+  let firstError = '';
+
+  for (const outcome of settled) {
+    if (outcome.status === 'rejected') {
+      if (!firstError) firstError = outcome.reason?.message || 'Errore Google Places API';
+      continue;
+    }
+
+    const { cat, defaultSubType, places } = outcome.value;
+    for (const p of places) {
+      const rawName = (p.displayName?.text || '').trim();
+      if (!rawName) continue;
+
+      const norm = normalizeName(rawName);
+      if (!norm || existingNormalized.has(norm) || seenNormalized.has(norm)) continue;
+
+      const lat = p.location?.latitude;
+      const lng = p.location?.longitude;
+      if (typeof lat !== 'number' || typeof lng !== 'number') continue;
+
+      const websiteRaw = (p.websiteUri || '').trim();
+      const socialOnly = websiteRaw ? isSocialOnlyUrl(websiteRaw) : false;
+      const hasOwnWebsite = Boolean(websiteRaw && !socialOnly);
+
+      if (onlyWithoutWebsite && hasOwnWebsite) continue;
+
+      seenNormalized.add(norm);
+
+      const rawPhone = (p.nationalPhoneNumber || p.internationalPhoneNumber || '').trim();
+      const mobile = isItalianMobile(rawPhone) ? rawPhone : '';
+      const subType = p.primaryTypeDisplayName?.text || defaultSubType;
+      const fullAddress = p.shortFormattedAddress || p.formattedAddress || cityLabel || 'Salerno';
+      const zone = cityLabel || 'Salerno';
+
+      let instagram = '';
+      let facebook = '';
+      if (websiteRaw.toLowerCase().includes('instagram.com')) instagram = websiteRaw;
+      if (websiteRaw.toLowerCase().includes('facebook.com')) facebook = websiteRaw;
+
+      let presenceType: OnlinePresenceType = 'No Site Found';
+      let currentOnlinePresence = 'Nessun sito web su Google Maps';
+      if (hasOwnWebsite) {
+        presenceType = 'Sito Obsoleto / Lento';
+        currentOnlinePresence = `Sito rilevato: ${websiteRaw}`;
+      } else if (socialOnly) {
+        presenceType = 'Social Only';
+        currentOnlinePresence = `Solo Social/Portale (${websiteRaw})`;
+      }
+
+      const pitch = buildPitchForBusiness(rawName, cat, subType, zone, hasOwnWebsite, websiteRaw);
+
+      results.push({
+        tempId: `gmaps-${p.id}`,
+        name: rawName,
+        category: cat,
+        osmSubType: subType,
+        address: fullAddress,
+        zone,
+        phone: rawPhone,
+        mobile,
+        email: '',
+        instagram,
+        facebook,
+        website: hasOwnWebsite ? websiteRaw : '',
+        hasOwnWebsite,
+        currentOnlinePresence,
+        presenceType,
+        painPoint: pitch.painPoint,
+        hook: pitch.hook,
+        suggestedPlan: pitch.suggestedPlan,
+        estimatedValue: pitch.estimatedValue,
+        lat,
+        lng,
+        rating: typeof p.rating === 'number' ? p.rating : undefined,
+        userRatingCount: typeof p.userRatingCount === 'number' ? p.userRatingCount : undefined,
+        googleMapsUri: p.googleMapsUri,
+        sourceEngine: 'google',
+      });
+    }
+  }
+
+  if (results.length === 0 && firstError) {
+    return { results: [], error: firstError };
+  }
+
+  results.sort((a, b) => {
+    if (a.hasOwnWebsite !== b.hasOwnWebsite) return a.hasOwnWebsite ? 1 : -1;
+    const aHasPhone = a.mobile || a.phone ? 1 : 0;
+    const bHasPhone = b.mobile || b.phone ? 1 : 0;
+    if (aHasPhone !== bHasPhone) return bHasPhone - aHasPhone;
+    return (b.userRatingCount || 0) - (a.userRatingCount || 0);
+  });
+
+  return { results: results.slice(0, 100) };
 }
 
-function isSocialOnlyUrl(url: string): boolean {
-  const lower = url.toLowerCase();
-  return (
-    lower.includes('facebook.com') ||
-    lower.includes('instagram.com') ||
-    lower.includes('linktr.ee') ||
-    lower.includes('tiktok.com') ||
-    lower.includes('thefork') ||
-    lower.includes('justeat') ||
-    lower.includes('miodottore')
+// =========================================================================
+// ENGINE 2: FAST FREE OPENSTREETMAP (Parallel Photon osm_tag + Overpass Race)
+// =========================================================================
+function buildCategorySelectors(category: LeadCategory, lat: number, lng: number, radius: number): string[] {
+  const around = `(around:${radius},${lat},${lng})`;
+  switch (category) {
+    case 'Ristorazione & Food':
+      return [`nwr["amenity"~"^(restaurant|fast_food|cafe|pub|bar|ice_cream)$"]["name"]${around};`];
+    case 'Fotografi & Wedding':
+      return [`nwr["shop"="photo"]["name"]${around};`, `nwr["craft"="photographer"]["name"]${around};`];
+    case 'Barber & Beauty':
+      return [`nwr["shop"~"^(hairdresser|beauty|cosmetics)$"]["name"]${around};`];
+    case 'Salute & Fisioterapia':
+      return [
+        `nwr["healthcare"~"^(physiotherapist|osteopath|dentist|doctor|clinic)$"]["name"]${around};`,
+        `nwr["amenity"~"^(dentist|clinic|doctors)$"]["name"]${around};`,
+      ];
+    case 'Fitness & CrossFit':
+      return [`nwr["leisure"~"^(fitness_centre|sports_centre)$"]["name"]${around};`];
+    case 'Studi Professionali':
+      return [`nwr["office"~"^(lawyer|accountant|architect|estate_agent|notary)$"]["name"]${around};`];
+    default:
+      return [`nwr["shop"~"^(hairdresser|beauty|photo|bakery)$"]["name"]${around};`];
+  }
+}
+
+function classifyOsmTags(
+  tags: Record<string, string>,
+  fallbackCat: LeadCategory,
+  fallbackSub: string
+): { category: LeadCategory; subType: string } {
+  const amenity = tags.amenity || '';
+  const shop = tags.shop || '';
+  const healthcare = tags.healthcare || '';
+  const leisure = tags.leisure || '';
+  const office = tags.office || '';
+  const craft = tags.craft || '';
+
+  if (['restaurant', 'fast_food', 'cafe', 'pub', 'bar', 'ice_cream'].includes(amenity)) {
+    const labelMap: Record<string, string> = {
+      restaurant: tags.cuisine?.includes('pizza') ? 'Pizzeria / Ristorante' : 'Ristorante',
+      fast_food: 'Rosticceria / Street Food',
+      cafe: 'Bar / Caffetteria',
+      pub: 'Pub / Bistrot',
+      bar: 'Cocktail Bar',
+      ice_cream: 'Gelateria / Pasticceria',
+    };
+    return { category: 'Ristorazione & Food', subType: labelMap[amenity] || 'Ristorazione' };
+  }
+  if (shop === 'photo' || craft === 'photographer' || office === 'photographer') {
+    return { category: 'Fotografi & Wedding', subType: 'Studio Fotografico' };
+  }
+  if (['hairdresser', 'beauty', 'cosmetics'].includes(shop) || amenity === 'spa') {
+    return {
+      category: 'Barber & Beauty',
+      subType: shop === 'hairdresser' ? 'Parrucchiere / Barber' : 'Centro Estetico',
+    };
+  }
+  if (healthcare || ['dentist', 'clinic', 'doctors'].includes(amenity)) {
+    return {
+      category: 'Salute & Fisioterapia',
+      subType:
+        healthcare === 'physiotherapist' || healthcare === 'osteopath'
+          ? 'Fisioterapia / Osteopatia'
+          : amenity === 'dentist' || healthcare === 'dentist'
+            ? 'Studio Dentistico'
+            : 'Studio Medico / Salute',
+    };
+  }
+  if (['fitness_centre', 'sports_centre'].includes(leisure)) {
+    return { category: 'Fitness & CrossFit', subType: 'Palestra / Centro Fitness' };
+  }
+  if (office) {
+    return { category: 'Studi Professionali', subType: 'Studio Professionale' };
+  }
+  return { category: fallbackCat, subType: fallbackSub };
+}
+
+async function searchPhotonByTags(
+  categories: LeadCategory[],
+  centerLat: number,
+  centerLng: number,
+  radiusMeters: number,
+  cityLabel: string
+): Promise<any[]> {
+  const degLat = radiusMeters / 111000;
+  const degLng = radiusMeters / (111000 * Math.cos((centerLat * Math.PI) / 180));
+  const minLat = centerLat - degLat;
+  const maxLat = centerLat + degLat;
+  const minLng = centerLng - degLng;
+  const maxLng = centerLng + degLng;
+
+  const jobs: Array<{ cat: LeadCategory; tag: string; subType: string }> = [];
+  for (const cat of categories.slice(0, 5)) {
+    const tagList = PHOTON_TAGS_BY_CATEGORY[cat] || PHOTON_TAGS_BY_CATEGORY['Altro'];
+    for (const t of tagList.slice(0, 2)) {
+      jobs.push({ cat, tag: t.tag, subType: t.subType });
+    }
+  }
+
+  const cityQuery = cityLabel && cityLabel !== 'Zona Mappa' ? cityLabel.split('/')[0].trim() : 'Salerno';
+  const collected: any[] = [];
+
+  await Promise.allSettled(
+    jobs.slice(0, 8).map(async (job) => {
+      try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 4500);
+        const url = `https://photon.komoot.io/api/?limit=25&lat=${centerLat}&lon=${centerLng}&osm_tag=${encodeURIComponent(
+          job.tag
+        )}&q=${encodeURIComponent(cityQuery)}`;
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) return;
+        const json = await res.json();
+        const features = json.features || [];
+        for (const f of features) {
+          const coords = f.geometry?.coordinates;
+          if (!Array.isArray(coords) || coords.length < 2) continue;
+          const lng = Number(coords[0]);
+          const lat = Number(coords[1]);
+          if (lat < minLat || lat > maxLat || lng < minLng || lng > maxLng) continue;
+
+          const p = f.properties || {};
+          if (!p.name) continue;
+
+          const keyTag = p.osm_key;
+          const valTag = p.osm_value;
+          collected.push({
+            type: p.osm_type || 'N',
+            id: p.osm_id || `${lat}-${lng}`,
+            lat,
+            lon: lng,
+            tags: {
+              name: p.name,
+              [keyTag]: valTag,
+              'addr:street': p.street || '',
+              'addr:housenumber': p.housenumber || '',
+              'addr:suburb': p.district || '',
+              'addr:city': p.city || cityQuery,
+              ...(p.extra || {}),
+            },
+            _fallbackCategory: job.cat,
+            _fallbackSubType: job.subType,
+          });
+        }
+      } catch {
+        // ignore single tag error
+      }
+    })
   );
+
+  return collected;
+}
+
+async function raceOverpassMirrors(overpassQuery: string): Promise<any[]> {
+  try {
+    return await Promise.any(
+      OVERPASS_ENDPOINTS.map(async (endpoint) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+              'User-Agent': 'southdv-crm/1.0 (https://southdvstudio.eu)',
+            },
+            body: `data=${encodeURIComponent(overpassQuery)}`,
+            signal: controller.signal,
+          });
+          clearTimeout(timer);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const text = await res.text();
+          if (!text.trim().startsWith('{')) throw new Error('Non-JSON Overpass response');
+          const json = JSON.parse(text);
+          if (!Array.isArray(json.elements) || json.elements.length === 0) {
+            throw new Error('Empty Overpass');
+          }
+          return json.elements;
+        } catch (err) {
+          clearTimeout(timer);
+          throw err;
+        }
+      })
+    );
+  } catch {
+    return [];
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -301,12 +527,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       categories = ['Ristorazione & Food', 'Barber & Beauty'],
-      centerLat = 40.6805,
-      centerLng = 14.7692,
+      centerLat = 40.6775,
+      centerLng = 14.7685,
       radiusMeters = 3500,
       onlyWithoutWebsite = false,
       existingNames = [],
       cityLabel = 'Salerno',
+      googleApiKey = '',
     } = body as {
       categories?: LeadCategory[];
       centerLat?: number;
@@ -315,6 +542,7 @@ export async function POST(req: NextRequest) {
       onlyWithoutWebsite?: boolean;
       existingNames?: string[];
       cityLabel?: string;
+      googleApiKey?: string;
     };
 
     const targetCategories: LeadCategory[] =
@@ -323,76 +551,65 @@ export async function POST(req: NextRequest) {
         : ['Ristorazione & Food', 'Barber & Beauty', 'Salute & Fisioterapia'];
 
     const clampedRadius = Math.min(Math.max(Number(radiusMeters) || 3500, 500), 25000);
-    const selectors = targetCategories.flatMap((cat) =>
-      buildCategorySelectors(cat, Number(centerLat), Number(centerLng), clampedRadius)
-    );
 
-    const overpassQuery = `
-[out:json][timeout:14];
-(
-  ${selectors.join('\n  ')}
-);
-out center 180;
-`;
+    // 1. If a Google Places API Key is available (client setting or server env), use Google Maps!
+    const effectiveGoogleKey =
+      (googleApiKey || '').trim() ||
+      process.env.GOOGLE_PLACES_API_KEY ||
+      process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ||
+      '';
 
-    let elements: any[] = [];
-    let lastError = '';
-
-    for (const endpoint of OVERPASS_ENDPOINTS) {
-      try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 9000);
-
-        const res = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-            'User-Agent': 'southdv-crm/1.0 (https://southdvstudio.eu)',
-          },
-          body: `data=${encodeURIComponent(overpassQuery)}`,
-          signal: controller.signal,
-        });
-
-        clearTimeout(timer);
-
-        if (res.ok) {
-          const text = await res.text();
-          if (text.trim().startsWith('{')) {
-            const json = JSON.parse(text);
-            if (Array.isArray(json.elements) && json.elements.length > 0) {
-              elements = json.elements;
-              break;
-            }
-          }
-        } else {
-          lastError = `Overpass HTTP ${res.status}`;
-        }
-      } catch (err: any) {
-        lastError = err?.message || 'Timeout Overpass';
-      }
-    }
-
-    // Automatic fallback to Nominatim viewbox search if Overpass servers are busy
-    if (elements.length === 0) {
-      elements = await fallbackNominatimSearch(
+    if (effectiveGoogleKey) {
+      const gRes = await searchWithGooglePlaces(
+        effectiveGoogleKey,
         targetCategories,
         Number(centerLat),
         Number(centerLng),
-        clampedRadius
+        clampedRadius,
+        cityLabel,
+        onlyWithoutWebsite,
+        existingNames
       );
+
+      if (gRes.error && gRes.results.length === 0) {
+        return NextResponse.json(
+          {
+            success: false,
+            engine: 'google',
+            error: `Errore Google Places API: ${gRes.error}`,
+            results: [],
+          },
+          { status: 400 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        engine: 'google',
+        count: gRes.results.length,
+        results: gRes.results,
+      });
     }
 
-    if (elements.length === 0 && lastError) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: `Servizio mappe momentaneamente occupato (${lastError}). Riprova tra qualche secondo.`,
-          results: [],
-        },
-        { status: 502 }
-      );
-    }
+    // 2. Otherwise run fast parallel Photon + Overpass race on OpenStreetMap
+    const selectors = targetCategories.flatMap((cat) =>
+      buildCategorySelectors(cat, Number(centerLat), Number(centerLng), clampedRadius)
+    );
+    const overpassQuery = `[out:json][timeout:8];(${selectors.join('')});out center 180;`;
+
+    const [overpassElements, photonElements] = await Promise.all([
+      raceOverpassMirrors(overpassQuery),
+      searchPhotonByTags(
+        targetCategories,
+        Number(centerLat),
+        Number(centerLng),
+        clampedRadius,
+        cityLabel
+      ),
+    ]);
+
+    // Merge Overpass (has richer tags like phone/website) + Photon
+    const elements = [...overpassElements, ...photonElements];
 
     const existingNormalized = new Set(existingNames.map(normalizeName));
     const seenNormalized = new Set<string>();
@@ -418,7 +635,11 @@ out center 180;
 
       seenNormalized.add(norm);
 
-      const { category, subType } = classifyOsmTags(tags, targetCategories);
+      const { category, subType } = classifyOsmTags(
+        tags,
+        el._fallbackCategory || targetCategories[0] || 'Altro',
+        el._fallbackSubType || 'Attività Locale'
+      );
 
       const street = tags['addr:street'] || '';
       const houseNumber = tags['addr:housenumber'] || '';
@@ -432,17 +653,13 @@ out center 180;
       const zone = suburb ? `${suburb} (${city})` : city;
 
       const phone = (tags.phone || tags['contact:phone'] || '').trim();
-      const mobile = (tags['contact:mobile'] || tags.mobile || '').trim();
+      const mobile = (tags.mobile || tags['contact:mobile'] || '').trim();
       const email = (tags.email || tags['contact:email'] || '').trim();
 
       let instagram = (tags['contact:instagram'] || tags.instagram || '').trim();
       let facebook = (tags['contact:facebook'] || tags.facebook || '').trim();
-      if (websiteRaw.toLowerCase().includes('instagram.com') && !instagram) {
-        instagram = websiteRaw;
-      }
-      if (websiteRaw.toLowerCase().includes('facebook.com') && !facebook) {
-        facebook = websiteRaw;
-      }
+      if (websiteRaw.toLowerCase().includes('instagram.com') && !instagram) instagram = websiteRaw;
+      if (websiteRaw.toLowerCase().includes('facebook.com') && !facebook) facebook = websiteRaw;
 
       let presenceType: OnlinePresenceType = 'No Site Found';
       let currentOnlinePresence = 'Nessun sito web censito su mappa';
@@ -454,14 +671,7 @@ out center 180;
         currentOnlinePresence = `Solo Social (${instagram || facebook || websiteRaw})`;
       }
 
-      const pitch = buildPitchForBusiness(
-        rawName,
-        category,
-        subType,
-        zone,
-        hasOwnWebsite,
-        websiteRaw
-      );
+      const pitch = buildPitchForBusiness(rawName, category, subType, zone, hasOwnWebsite, websiteRaw);
 
       results.push({
         tempId: `osm-${el.type}-${el.id}`,
@@ -471,7 +681,7 @@ out center 180;
         address,
         zone,
         phone,
-        mobile: mobile || (phone.startsWith('3') || phone.startsWith('+393') ? phone : ''),
+        mobile: mobile || (isItalianMobile(phone) ? phone : ''),
         email,
         instagram,
         facebook,
@@ -485,10 +695,10 @@ out center 180;
         estimatedValue: pitch.estimatedValue,
         lat,
         lng,
+        sourceEngine: 'osm',
       });
     }
 
-    // Sort: businesses WITHOUT their own website first, then those with phone/email, then alphabetical
     results.sort((a, b) => {
       if (a.hasOwnWebsite !== b.hasOwnWebsite) return a.hasOwnWebsite ? 1 : -1;
       const aHasContact = a.mobile || a.phone || a.email ? 1 : 0;
@@ -499,8 +709,9 @@ out center 180;
 
     return NextResponse.json({
       success: true,
+      engine: 'osm',
       count: results.length,
-      results: results.slice(0, 80),
+      results: results.slice(0, 90),
     });
   } catch (err: any) {
     console.error('Discover leads error:', err);

@@ -40,6 +40,8 @@ import {
   Building2,
   X,
   RefreshCw,
+  KeyRound,
+  Star,
 } from 'lucide-react';
 
 interface MapDiscoveryViewProps {
@@ -141,6 +143,20 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
   const [selectedDiscoverIds, setSelectedDiscoverIds] = useState<Set<string>>(new Set());
   const [addedDiscoverIds, setAddedDiscoverIds] = useState<Set<string>>(new Set());
   const [activeDiscoverId, setActiveDiscoverId] = useState<string | null>(null);
+  const [discoverEngine, setDiscoverEngine] = useState<'google' | 'osm' | null>(null);
+  const [googleApiKey, setGoogleApiKey] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return localStorage.getItem('southdv_google_places_key') || '';
+  });
+  const [showKeyConfig, setShowKeyConfig] = useState(false);
+
+  const handleSaveGoogleKey = (val: string) => {
+    setGoogleApiKey(val);
+    if (typeof window !== 'undefined') {
+      if (val.trim()) localStorage.setItem('southdv_google_places_key', val.trim());
+      else localStorage.removeItem('southdv_google_places_key');
+    }
+  };
 
   // Keep latest callbacks in refs for Leaflet DOM event listeners
   const callbacksRef = useRef({
@@ -528,14 +544,16 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
 
       const popupEl = document.createElement('div');
       popupEl.className = 'p-3.5 text-xs space-y-2.5';
-      const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-        `${biz.name} ${biz.address} ${biz.zone}`
-      )}`;
+      const gmapsUrl =
+        biz.googleMapsUri ||
+        `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+          `${biz.name} ${biz.address} ${biz.zone}`
+        )}`;
 
       popupEl.innerHTML = `
         <div class="pr-4">
           <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">
-            ✨ Nuova Attività Simile · ${catVis.emoji} ${escapeHtml(biz.osmSubType)}
+            ${biz.sourceEngine === 'google' ? '🔍 Google Maps' : '✨ OpenStreetMap'} · ${catVis.emoji} ${escapeHtml(biz.osmSubType)}
           </div>
           <div class="text-sm font-black text-white leading-tight mt-0.5">${escapeHtml(biz.name)}</div>
         </div>
@@ -547,6 +565,11 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
             biz.hasOwnWebsite
               ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40">🌐 Ha Sito Web</span>`
               : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">🔥 Senza Sito Web</span>`
+          }
+          ${
+            typeof biz.rating === 'number'
+              ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">⭐ ${biz.rating}${biz.userRatingCount ? ` (${biz.userRatingCount})` : ''}</span>`
+              : ''
           }
           ${
             biz.mobile || biz.phone
@@ -684,6 +707,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
           onlyWithoutWebsite,
           existingNames: leads.map((l) => l.name),
           cityLabel,
+          googleApiKey: googleApiKey.trim(),
         }),
       });
 
@@ -694,6 +718,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
       }
 
       const results: DiscoveredBusiness[] = data.results || [];
+      setDiscoverEngine(data.engine || 'osm');
       setDiscoveredList(results);
       setAddedDiscoverIds(new Set());
       setSelectedDiscoverIds(new Set());
@@ -890,9 +915,38 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
               />
               <span>Solo senza sito web 🔥</span>
             </label>
+
+            <button
+              type="button"
+              onClick={() => setShowKeyConfig((v) => !v)}
+              className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded border transition-colors ${
+                googleApiKey.trim()
+                  ? 'bg-blue-500/20 text-blue-300 border-blue-500/40'
+                  : 'bg-[#090a0c] text-gray-300 border-brand-border hover:border-blue-400'
+              }`}
+              title="Collega Google Places API per cercare tutte le attività di Google Maps sulla mappa"
+            >
+              <KeyRound className="h-3 w-3" />
+              <span>{googleApiKey.trim() ? 'Google Maps Attivo ✓' : 'Collega Google Maps API'}</span>
+            </button>
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
+            <a
+              href={`https://www.google.com/maps/search/${encodeURIComponent(
+                `${discoverCategory === 'auto' ? 'attività commerciali' : discoverCategory} ${
+                  (SEARCH_AREAS.find((a) => a.id === discoverAreaId)?.label || 'Salerno').split('(')[0].trim()
+                }`
+              )}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden xl:flex items-center gap-1 rounded-md border border-brand-border bg-[#090a0c] hover:bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-gray-200"
+              title="Apri la stessa ricerca su Google Maps"
+            >
+              <ExternalLink className="h-3 w-3 text-blue-400" />
+              <span>Apri in Google Maps</span>
+            </a>
+
             <button
               onClick={handleDiscoverSimilar}
               disabled={isDiscovering}
@@ -918,6 +972,22 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
               <X className="h-4 w-4" />
             </button>
           </div>
+
+          {showKeyConfig && (
+            <div className="w-full mt-1 pt-2 border-t border-emerald-500/20 flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="text-blue-300 font-bold">🔑 Chiave Google Places API (New):</span>
+              <input
+                type="password"
+                value={googleApiKey}
+                onChange={(e) => handleSaveGoogleKey(e.target.value)}
+                placeholder="Incolla AIzaSy... (salvata solo nel tuo browser)"
+                className="flex-1 min-w-[240px] max-w-md rounded-md border border-blue-500/40 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-blue-400 focus:outline-none"
+              />
+              <span className="text-gray-400 text-[10px]">
+                Abilita &ldquo;Places API (New)&rdquo; su Google Cloud (200$/mese gratis inclusi). In alternativa imposta <code className="text-blue-300">GOOGLE_PLACES_API_KEY</code> su Vercel.
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -971,10 +1041,33 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
               </div>
             ) : (
               discoveredList.length > 0 && (
-                <div className="flex items-center justify-between gap-2 text-[11px]">
-                  <span className="text-gray-400">
-                    Selezionate: <strong className="text-emerald-400">{selectedDiscoverIds.size}</strong>
-                  </span>
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className={`px-2 py-0.5 rounded font-bold border ${
+                      discoverEngine === 'google'
+                        ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    }`}>
+                      {discoverEngine === 'google'
+                        ? '🔍 Motore: Google Maps Places'
+                        : '🗺️ Motore: OpenStreetMap + Photon'}
+                    </span>
+                    {discoverEngine !== 'google' && (
+                      <button
+                        onClick={() => {
+                          setShowDiscoverBar(true);
+                          setShowKeyConfig(true);
+                        }}
+                        className="text-blue-400 hover:underline font-semibold"
+                      >
+                        Usa Google Maps →
+                      </button>
+                    )}
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-gray-400">
+                      Selezionate: <strong className="text-emerald-400">{selectedDiscoverIds.size}</strong>
+                    </span>
                   <div className="flex items-center gap-1.5">
                     <button
                       onClick={() => {
@@ -999,6 +1092,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
                         + Importa ({selectedDiscoverIds.size})
                       </button>
                     )}
+                  </div>
                   </div>
                 </div>
               )
@@ -1203,6 +1297,12 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
                             </p>
 
                             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px]">
+                              {typeof biz.rating === 'number' && (
+                                <span className="text-amber-400 flex items-center gap-0.5 font-bold">
+                                  <Star className="h-3 w-3 fill-amber-400" /> {biz.rating}
+                                  {biz.userRatingCount ? ` (${biz.userRatingCount})` : ''}
+                                </span>
+                              )}
                               {(biz.mobile || biz.phone) && (
                                 <span className="text-emerald-400 flex items-center gap-0.5">
                                   <Phone className="h-3 w-3" /> {biz.mobile || biz.phone}
@@ -1246,9 +1346,12 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
                               )}
 
                               <a
-                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                  `${biz.name} ${biz.address} ${biz.zone}`
-                                )}`}
+                                href={
+                                  biz.googleMapsUri ||
+                                  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                    `${biz.name} ${biz.address} ${biz.zone}`
+                                  )}`
+                                }
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => e.stopPropagation()}

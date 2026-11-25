@@ -135,7 +135,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
   const [showDiscoverBar, setShowDiscoverBar] = useState(false);
   const [discoverCategory, setDiscoverCategory] = useState<LeadCategory | 'auto'>('auto');
   const [discoverAreaId, setDiscoverAreaId] = useState<string>('salerno-centro');
-  const [onlyWithoutWebsite, setOnlyWithoutWebsite] = useState(false);
+  const [websiteFilter, setWebsiteFilter] = useState<'all' | 'without_website' | 'with_website'>('all');
   const [useViewportCenter, setUseViewportCenter] = useState(false);
   const [isDiscovering, setIsDiscovering] = useState(false);
   const [discoverError, setDiscoverError] = useState<string | null>(null);
@@ -716,7 +716,7 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
           centerLat,
           centerLng,
           radiusMeters: area.radius,
-          onlyWithoutWebsite,
+          websiteFilter,
           existingNames: leads.map((l) => l.name),
           cityLabel,
           googleApiKey: googleApiKey.trim(),
@@ -919,15 +919,24 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
               <span>Inquadratura attuale</span>
             </label>
 
-            <label className="flex items-center gap-1.5 text-[11px] text-amber-300 cursor-pointer select-none px-2 py-1 rounded bg-[#090a0c] border border-amber-500/30">
-              <input
-                type="checkbox"
-                checked={onlyWithoutWebsite}
-                onChange={(e) => setOnlyWithoutWebsite(e.target.checked)}
-                className="accent-amber-500"
-              />
-              <span>Solo senza sito web 🔥</span>
-            </label>
+            <select
+              value={websiteFilter}
+              onChange={(e) =>
+                setWebsiteFilter(e.target.value as 'all' | 'without_website' | 'with_website')
+              }
+              className={`rounded-md border px-2 py-1 text-[11px] font-bold focus:outline-none ${
+                websiteFilter === 'without_website'
+                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                  : websiteFilter === 'with_website'
+                    ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                    : 'border-emerald-500/30 bg-[#090a0c] text-gray-200'
+              }`}
+              title="Scegli se cercare attività senza sito, con sito o tutte"
+            >
+              <option value="all">🔍 Tutte (Con e Senza Sito Web)</option>
+              <option value="without_website">🔥 Solo Senza Sito Web</option>
+              <option value="with_website">🌐 Solo Con Sito Web (Redesign)</option>
+            </select>
 
             <button
               type="button"

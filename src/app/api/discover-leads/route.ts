@@ -210,6 +210,14 @@ function buildPitchForBusiness(
   };
 }
 
+export type WebsiteFilterMode = 'all' | 'without_website' | 'with_website';
+
+function matchesWebsiteFilter(hasOwnWebsite: boolean, filter: WebsiteFilterMode): boolean {
+  if (filter === 'without_website') return !hasOwnWebsite;
+  if (filter === 'with_website') return hasOwnWebsite;
+  return true;
+}
+
 // =========================================================================
 // ENGINE 1: GOOGLE PLACES API (NEW) - Real Google Maps Search Engine
 // =========================================================================
@@ -220,7 +228,7 @@ async function searchWithGooglePlaces(
   centerLng: number,
   radiusMeters: number,
   cityLabel: string,
-  onlyWithoutWebsite: boolean,
+  websiteFilter: WebsiteFilterMode,
   existingNames: string[]
 ): Promise<{ results: DiscoveredBusiness[]; error?: string }> {
   const existingNormalized = new Set(existingNames.map(normalizeName));
@@ -286,7 +294,7 @@ async function searchWithGooglePlaces(
       const socialOnly = websiteRaw ? isSocialOnlyUrl(websiteRaw) : false;
       const hasOwnWebsite = Boolean(websiteRaw && !socialOnly);
 
-      if (onlyWithoutWebsite && hasOwnWebsite) continue;
+      if (!matchesWebsiteFilter(hasOwnWebsite, websiteFilter)) continue;
 
       seenNormalized.add(norm);
 
@@ -560,7 +568,7 @@ async function searchWithTomTom(
   centerLng: number,
   radiusMeters: number,
   cityLabel: string,
-  onlyWithoutWebsite: boolean,
+  websiteFilter: WebsiteFilterMode,
   existingNames: string[]
 ): Promise<{ results: DiscoveredBusiness[]; error?: string }> {
   const existingNormalized = new Set(existingNames.map(normalizeName));
@@ -630,7 +638,7 @@ async function searchWithTomTom(
       const socialOnly = websiteRaw ? isSocialOnlyUrl(websiteRaw) : false;
       const hasOwnWebsite = Boolean(websiteRaw && !socialOnly);
 
-      if (onlyWithoutWebsite && hasOwnWebsite) continue;
+      if (!matchesWebsiteFilter(hasOwnWebsite, websiteFilter)) continue;
 
       seenNormalized.add(norm);
 
@@ -712,6 +720,7 @@ export async function POST(req: NextRequest) {
       centerLng = 14.7685,
       radiusMeters = 3500,
       onlyWithoutWebsite = false,
+      websiteFilter,
       existingNames = [],
       cityLabel = 'Salerno',
       googleApiKey = '',
@@ -722,11 +731,19 @@ export async function POST(req: NextRequest) {
       centerLng?: number;
       radiusMeters?: number;
       onlyWithoutWebsite?: boolean;
+      websiteFilter?: WebsiteFilterMode;
       existingNames?: string[];
       cityLabel?: string;
       googleApiKey?: string;
       tomtomApiKey?: string;
     };
+
+    const effectiveWebsiteFilter: WebsiteFilterMode =
+      websiteFilter === 'without_website' || websiteFilter === 'with_website' || websiteFilter === 'all'
+        ? websiteFilter
+        : onlyWithoutWebsite
+          ? 'without_website'
+          : 'all';
 
     const targetCategories: LeadCategory[] =
       Array.isArray(categories) && categories.length > 0
@@ -750,7 +767,7 @@ export async function POST(req: NextRequest) {
         Number(centerLng),
         clampedRadius,
         cityLabel,
-        onlyWithoutWebsite,
+        effectiveWebsiteFilter,
         existingNames
       );
 
@@ -789,7 +806,7 @@ export async function POST(req: NextRequest) {
         Number(centerLng),
         clampedRadius,
         cityLabel,
-        onlyWithoutWebsite,
+        effectiveWebsiteFilter,
         existingNames
       );
 
@@ -853,7 +870,7 @@ export async function POST(req: NextRequest) {
       const socialUrlIsWebsite = websiteRaw ? isSocialOnlyUrl(websiteRaw) : false;
       const hasOwnWebsite = Boolean(websiteRaw && !socialUrlIsWebsite);
 
-      if (onlyWithoutWebsite && hasOwnWebsite) continue;
+      if (!matchesWebsiteFilter(hasOwnWebsite, effectiveWebsiteFilter)) continue;
 
       seenNormalized.add(norm);
 

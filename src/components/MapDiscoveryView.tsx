@@ -87,13 +87,13 @@ const SEARCH_AREAS = [
 ];
 
 const CATEGORY_OPTIONS: Array<{ value: LeadCategory | 'auto'; label: string }> = [
-  { value: 'auto', label: '✨ Come i lead già presenti (Auto)' },
-  { value: 'Ristorazione & Food', label: '🍕 Ristorazione & Food' },
-  { value: 'Barber & Beauty', label: '💈 Barber & Beauty' },
-  { value: 'Salute & Fisioterapia', label: '🩺 Salute & Fisioterapia' },
-  { value: 'Fitness & CrossFit', label: '🏋️ Fitness & CrossFit' },
-  { value: 'Fotografi & Wedding', label: '📸 Fotografi & Wedding' },
-  { value: 'Studi Professionali', label: '💼 Studi Professionali' },
+  { value: 'auto', label: 'Tutte le categorie del CRM (Auto)' },
+  { value: 'Ristorazione & Food', label: 'Ristorazione & Food' },
+  { value: 'Barber & Beauty', label: 'Barber & Beauty' },
+  { value: 'Salute & Fisioterapia', label: 'Salute & Fisioterapia' },
+  { value: 'Fitness & CrossFit', label: 'Fitness & CrossFit' },
+  { value: 'Fotografi & Wedding', label: 'Fotografi & Wedding' },
+  { value: 'Studi Professionali', label: 'Studi Professionali' },
 ];
 
 function escapeHtml(value: string): string {
@@ -393,26 +393,24 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
 
       const iconHtml = `
         <div style="position:relative;display:flex;align-items:center;justify-content:center;width:36px;height:36px;">
-          ${
-            isPending
-              ? `<span class="pin-pulse-ring" style="position:absolute;inset:0;border-radius:9999px;border:2px solid ${stVis.ringColor};opacity:0.75;"></span>`
-              : ''
-          }
           <div style="
             position:relative;
-            width:${isSelected ? '38px' : '32px'};
-            height:${isSelected ? '38px' : '32px'};
+            width:${isSelected ? '34px' : '28px'};
+            height:${isSelected ? '34px' : '28px'};
             border-radius:9999px;
-            background:#121417;
-            border:2.5px solid ${stVis.ringColor};
-            box-shadow:0 4px 12px rgba(0,0,0,0.65);
+            background:#1b1e24;
+            border:2px solid ${stVis.ringColor};
+            box-shadow:0 3px 10px rgba(0,0,0,0.45);
             display:flex;
             align-items:center;
             justify-content:center;
-            font-size:${isSelected ? '17px' : '15px'};
-            transition:transform 0.15s ease;
+            font-family:var(--font-mono), monospace;
+            font-weight:700;
+            letter-spacing:-0.03em;
+            color:${isSelected ? '#ffffff' : catVis.color};
+            font-size:${isSelected ? '11px' : '10px'};
           ">
-            ${catVis.emoji}
+            ${catVis.code}
           </div>
         </div>
       `;
@@ -437,46 +435,44 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
       )}`;
 
       popupEl.innerHTML = `
-        <div class="flex items-start justify-between gap-2 pr-4">
-          <div>
-            <div class="text-[10px] font-bold uppercase tracking-wider" style="color:${catVis.color}">
-              ${catVis.emoji} ${escapeHtml(lead.category)}
-            </div>
-            <div class="text-sm font-black text-white leading-tight mt-0.5">${escapeHtml(lead.name)}</div>
+        <div class="pr-4">
+          <div class="text-[11px] font-semibold uppercase tracking-wider" style="color:${catVis.color}">
+            ${escapeHtml(lead.category)}
           </div>
+          <div class="text-sm font-semibold text-[#edeff2] leading-tight mt-0.5">${escapeHtml(lead.name)}</div>
         </div>
-        <div class="text-[11px] text-gray-400 leading-snug">
-          📍 ${escapeHtml(lead.address || 'Salerno')} · <span class="text-gray-300">${escapeHtml(lead.zone)}</span>
+        <div class="text-xs text-[#9aa0a8] leading-snug">
+          ${escapeHtml(lead.address || 'Salerno')} · <span class="text-[#c8cdd4]">${escapeHtml(lead.zone)}</span>
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border" style="border-color:${stVis.ringColor};color:${stVis.ringColor};background:rgba(0,0,0,0.35);">
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-medium border" style="border-color:${stVis.ringColor};color:${stVis.ringColor};">
             ${escapeHtml(stVis.label)}
           </span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/5 text-gray-300 border border-white/10">
+          <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-white/5 text-[#c8cdd4] border border-white/10">
             ${escapeHtml(lead.presenceType)}
           </span>
         </div>
-        <div class="p-2 rounded-lg bg-[#090a0c] border border-[#24272c] text-[11px] text-gray-300 leading-relaxed">
-          <strong class="text-[#1c9cf0]">Hook:</strong> ${escapeHtml(lead.hook || lead.painPoint || 'Proposta bozza gratuita in 7 giorni')}
+        <div class="p-2.5 rounded-lg bg-[#14171c] border border-white/10 text-xs text-[#c8cdd4] leading-relaxed">
+          ${escapeHtml(lead.hook || lead.painPoint || 'Proposta bozza gratuita in 7 giorni')}
         </div>
         <div class="grid grid-cols-2 gap-1.5 pt-1">
-          <button type="button" data-action="open" class="col-span-2 py-1.5 px-2.5 rounded-lg bg-[#1c9cf0] hover:bg-[#1a8cd8] text-black font-bold text-[11px] transition-colors">
+          <button type="button" data-action="open" class="col-span-2 py-1.5 px-2.5 rounded-lg bg-[#58a6dc] hover:bg-[#6cb4e6] text-[#111419] font-semibold text-xs transition-colors">
             Apri Scheda Completa
           </button>
           ${
             phoneNum
-              ? `<a href="${escapeHtml(generateWhatsAppUrl(phoneNum, `Ciao! Sono Andrea di southdv.studio, abbiamo preparato una bozza per ${lead.name}.`))}" target="_blank" rel="noopener noreferrer" data-action="wa" class="text-center py-1.5 px-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 font-bold text-[11px]">
-                  💬 WhatsApp
+              ? `<a href="${escapeHtml(generateWhatsAppUrl(phoneNum, `Ciao! Sono Andrea di southdv.studio, abbiamo preparato una bozza per ${lead.name}.`))}" target="_blank" rel="noopener noreferrer" data-action="wa" class="text-center py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[#edeff2] border border-white/10 font-medium text-xs">
+                  WhatsApp
                 </a>`
-              : `<span class="text-center py-1.5 px-2 rounded-lg bg-white/5 text-gray-500 border border-white/10 text-[10px]">No WhatsApp</span>`
+              : `<span class="text-center py-1.5 px-2 rounded-lg bg-white/5 text-[#7a8088] border border-white/10 text-[11px]">No WhatsApp</span>`
           }
-          <a href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-center py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-gray-200 border border-white/10 font-semibold text-[11px]">
-            🗺️ Google Maps
+          <a href="${escapeHtml(gmapsUrl)}" target="_blank" rel="noopener noreferrer" class="text-center py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[#edeff2] border border-white/10 font-medium text-xs">
+            Google Maps
           </a>
           ${
             lead.status === 'da_contattare'
-              ? `<button type="button" data-action="mark-contacted" class="col-span-2 py-1.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-bold text-[11px]">
-                  🚀 Segna come Contattato
+              ? `<button type="button" data-action="mark-contacted" class="col-span-2 py-1.5 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-amber-300 border border-white/10 font-medium text-xs">
+                  Segna come Contattato
                 </button>`
               : ''
           }
@@ -1055,26 +1051,26 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
         <aside className="w-full lg:w-[370px] xl:w-[400px] h-[42%] lg:h-full shrink-0 border-b lg:border-b-0 lg:border-r border-brand-border bg-[#0d0f12] flex flex-col min-h-0">
           {/* Sidebar Mode Tabs */}
           <div className="shrink-0 p-2 border-b border-brand-border bg-[#121417]/70 space-y-2">
-            <div className="grid grid-cols-2 gap-1 rounded-lg bg-[#090a0c] p-0.5 border border-brand-border text-[11px]">
+            <div className="grid grid-cols-2 gap-1 rounded-lg bg-[var(--bg-inset)] p-0.5 border border-[var(--border-subtle)] text-xs">
               <button
                 onClick={() => setSidebarMode('crm')}
-                className={`py-1.5 px-2 rounded-md font-bold transition-colors ${
+                className={`py-1.5 px-2 rounded-md font-medium transition-colors ${
                   sidebarMode === 'crm'
-                    ? 'bg-brand-blue text-black'
-                    : 'text-gray-400 hover:text-white'
+                    ? 'bg-[var(--bg-raised)] text-[var(--fg-primary)] font-semibold'
+                    : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
                 }`}
               >
-                📍 Posti in Mappa ({visibleLeads.length})
+                Posti in Mappa ({visibleLeads.length})
               </button>
               <button
                 onClick={() => setSidebarMode('discover')}
-                className={`py-1.5 px-2 rounded-md font-bold transition-colors ${
+                className={`py-1.5 px-2 rounded-md font-medium transition-colors ${
                   sidebarMode === 'discover'
-                    ? 'bg-emerald-500 text-black'
-                    : 'text-gray-400 hover:text-white'
+                    ? 'bg-[var(--bg-raised)] text-[var(--state-success)] font-semibold'
+                    : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
                 }`}
               >
-                ✨ Simili Trovate ({unaddedDiscoveredCount})
+                Simili Trovate ({unaddedDiscoveredCount})
               </button>
             </div>
 

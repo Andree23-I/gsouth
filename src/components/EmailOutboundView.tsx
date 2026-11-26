@@ -357,56 +357,52 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
   });
 
   return (
-    <div className="h-full w-full flex flex-col md:flex-row overflow-hidden rounded-xl border border-brand-border bg-brand-card">
+    <div className="h-full w-full flex flex-col md:flex-row overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       {/* Left Sidebar: Aziende "Da Contattare" */}
-      <div className="w-full md:w-80 shrink-0 border-r border-brand-border bg-[#0d0f12] flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="p-3 border-b border-brand-border/60 bg-[#090a0c]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="font-bold text-xs text-white flex items-center gap-1.5">
-              <Mail className="h-3.5 w-3.5 text-brand-blue" />
+      <div className="w-full md:w-80 shrink-0 border-b md:border-b-0 md:border-r border-[var(--border-subtle)] bg-[var(--bg-chrome)] flex flex-col overflow-hidden">
+        <div className="p-3 border-b border-[var(--border-subtle)] space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="font-semibold text-xs text-[var(--fg-primary)] flex items-center gap-1.5">
+              <Mail className="h-3.5 w-3.5 text-[var(--accent)]" strokeWidth={1.75} />
               <span>Aziende Da Contattare</span>
             </span>
-            <span className="rounded bg-brand-blue/15 text-brand-blue text-[10px] font-bold px-1.5 py-0.2 border border-brand-blue/30">
-              {daContattareLeads.length} da contattare
+            <span className="rounded-md bg-[var(--bg-inset)] text-[var(--fg-secondary)] text-[11px] font-mono tabular-nums px-2 py-0.5">
+              {daContattareLeads.length}
             </span>
           </div>
 
-          {/* Search */}
-          <div className="relative mb-2">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-muted" />
+          <div className="relative">
+            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-muted)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Cerca azienda..."
-              className="w-full rounded border border-brand-border bg-[#121417] py-1 pl-7 pr-2 text-xs text-white placeholder-brand-muted focus:border-brand-blue focus:outline-none"
+              className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] py-1.5 pl-8 pr-2.5 text-xs text-[var(--fg-primary)] placeholder-[var(--fg-muted)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
-          {/* Filter toggle */}
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             <button
               onClick={() => setFilterEmailOnly(!filterEmailOnly)}
-              className={`rounded px-2 py-0.5 font-semibold transition-colors ${
+              className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                 filterEmailOnly
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-[var(--bg-raised)] text-[var(--fg-primary)] border border-[var(--border-strong)]'
+                  : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
               }`}
             >
               Solo con email ({daContattareLeads.filter((l) => l.email).length})
             </button>
-            <span className="text-brand-muted text-[10px]">
+            <span className="text-[var(--fg-muted)] text-[11px] font-mono tabular-nums">
               {filteredList.length} mostrate
             </span>
           </div>
         </div>
 
-        {/* List of leads */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-1.5 scrollbar-thin">
+        <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
           {filteredList.length === 0 ? (
-            <div className="p-6 text-center text-xs text-brand-muted">
-              Nessuna azienda in "Da Contattare" trovata.
+            <div className="p-6 text-center text-xs text-[var(--fg-muted)]">
+              Nessuna azienda trovata.
             </div>
           ) : (
             filteredList.map((lead) => {
@@ -415,27 +411,29 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
                 <div
                   key={lead.id}
                   onClick={() => setSelectedLeadId(lead.id)}
-                  className={`rounded-lg p-2.5 border transition-all cursor-pointer text-xs ${
+                  className={`rounded-lg p-2.5 border transition-colors cursor-pointer text-xs ${
                     isSelected
-                      ? 'border-brand-blue bg-brand-blue/10 shadow-sm'
-                      : 'border-brand-border/60 bg-[#121417] hover:border-gray-700'
+                      ? 'border-[var(--accent)] bg-[var(--bg-raised)]'
+                      : 'border-transparent bg-[var(--bg-surface)] hover:border-[var(--border-subtle)]'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="font-bold text-white truncate">{lead.name}</span>
-                    <span className="text-[9px] text-brand-muted shrink-0">{lead.zone}</span>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <span className="font-semibold text-[13px] text-[var(--fg-primary)] truncate">
+                      {lead.name}
+                    </span>
+                    <span className="text-[11px] text-[var(--fg-muted)] shrink-0 truncate max-w-[95px]">
+                      {lead.zone}
+                    </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-gray-400">
-                    <span className="truncate max-w-[130px]">{lead.category.split('&')[0]}</span>
+                  <div className="flex items-center justify-between text-[11px] text-[var(--fg-secondary)]">
+                    <span className="truncate max-w-[130px]">{lead.category.split('&')[0].trim()}</span>
                     {lead.email ? (
-                      <span className="text-emerald-400 font-mono text-[10px] truncate max-w-[110px]">
-                        ✉️ {lead.email}
+                      <span className="text-[var(--state-success)] font-mono truncate max-w-[120px]">
+                        {lead.email}
                       </span>
                     ) : (
-                      <span className="text-amber-400/80 text-[10px] italic">
-                        + aggiungi email
-                      </span>
+                      <span className="text-[var(--fg-muted)]">Inserisci email</span>
                     )}
                   </div>
                 </div>
@@ -447,24 +445,21 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
 
       {/* Right Area: Email Composer */}
       {currentLead ? (
-        <div className="flex-1 flex flex-col overflow-hidden bg-[#090a0c]">
-          {/* Company Target Header Bar */}
-          <div className="p-3 border-b border-brand-border bg-[#0d0f12] flex flex-wrap items-center justify-between gap-2 shrink-0">
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-sm text-white">{currentLead.name}</h3>
-                <span className="rounded bg-brand-blue/15 text-brand-blue text-[10px] font-bold px-2 py-0.5 border border-brand-blue/30">
+        <div className="flex-1 flex flex-col overflow-hidden bg-[var(--bg-canvas)]">
+          <div className="px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="font-semibold text-sm text-[var(--fg-primary)]">{currentLead.name}</h3>
+                <span className="rounded-md bg-[var(--bg-chrome)] text-[var(--fg-secondary)] text-[11px] font-medium px-2 py-0.5 border border-[var(--border-subtle)]">
                   {currentLead.category}
                 </span>
-                <span className="text-xs text-brand-muted">({currentLead.zone})</span>
+                <span className="text-xs text-[var(--fg-muted)]">{currentLead.zone}</span>
               </div>
-              <p className="text-[11px] text-gray-400 mt-0.5">
-                <span className="text-brand-blue font-semibold">Leva: </span>
+              <p className="text-xs text-[var(--fg-secondary)] mt-1 truncate">
                 {currentLead.hook}
               </p>
             </div>
 
-            {/* Next Lead button */}
             <button
               onClick={() => {
                 const currentIndex = daContattareLeads.findIndex((l) => l.id === currentLead.id);
@@ -474,51 +469,46 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
                   setSelectedLeadId(daContattareLeads[0].id);
                 }
               }}
-              className="flex items-center gap-1 rounded border border-brand-border bg-[#121417] hover:border-gray-600 px-2.5 py-1 text-xs text-gray-300 transition-colors"
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] hover:bg-[var(--bg-raised)] px-3 py-1.5 text-xs font-medium text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] transition-colors"
             >
-              <span>Azienda Successiva</span>
-              <ArrowRight className="h-3 w-3" />
+              <span>Successiva</span>
+              <ArrowRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Composer Body */}
-          <div className="flex-1 overflow-y-auto p-3.5 space-y-3 scrollbar-thin">
-            {/* Recipient Email Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-brand-border bg-[#121417] p-2.5">
-              <label className="text-xs font-bold text-gray-300 sm:w-28 shrink-0">
-                A (Destinatario):
+          <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <label className="text-xs font-medium text-[var(--fg-secondary)] sm:w-28 shrink-0">
+                Destinatario
               </label>
               <div className="flex-1 flex items-center gap-2">
                 <input
                   type="email"
                   value={recipientEmail}
                   onChange={(e) => setRecipientEmail(e.target.value)}
-                  placeholder="Inserisci l'email dell'attività (es. info@azienda.it)..."
-                  className="flex-1 rounded border border-brand-border bg-[#090a0c] px-2.5 py-1 text-xs text-white focus:border-brand-blue focus:outline-none font-mono"
+                  placeholder="info@azienda.it"
+                  className="flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--fg-primary)] placeholder-[var(--fg-muted)] focus:border-[var(--accent)] focus:outline-none font-mono"
                 />
                 {recipientEmail !== (currentLead.email || '') && (
                   <button
                     onClick={handleSaveEmail}
-                    className="flex items-center gap-1 rounded bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/40 px-2 py-1 text-[11px] font-bold transition-colors shrink-0"
-                    title="Salva questa email nella scheda azienda"
+                    className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-raised)] text-[var(--fg-primary)] px-2.5 py-2 text-xs font-medium transition-colors shrink-0"
                   >
-                    <Save className="h-3 w-3" />
-                    <span>Salva nel Lead</span>
+                    <Save className="h-3.5 w-3.5 text-[var(--state-success)]" />
+                    <span>Salva Email</span>
                   </button>
                 )}
               </div>
             </div>
 
-            {/* Template Selector Row */}
-            <div className="flex items-center gap-2 rounded-lg border border-brand-border bg-[#121417] p-2.5">
-              <label className="text-xs font-bold text-gray-300 sm:w-28 shrink-0 flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                Template:
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <label className="text-xs font-medium text-[var(--fg-secondary)] sm:w-28 shrink-0">
+                Template
               </label>
               <select
                 value={selectedTemplateId}
                 onChange={(e) => setSelectedTemplateId(e.target.value)}
-                className="flex-1 rounded border border-brand-border bg-[#090a0c] px-2.5 py-1 text-xs text-white focus:border-brand-blue focus:outline-none"
+                className="flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--fg-primary)] focus:border-[var(--accent)] focus:outline-none"
               >
                 {EMAIL_TEMPLATES.map((tpl) => (
                   <option key={tpl.id} value={tpl.id}>
@@ -528,31 +518,26 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
               </select>
             </div>
 
-            {/* Subject Row */}
-            <div className="rounded-lg border border-brand-border bg-[#121417] p-2.5 space-y-1">
-              <label className="text-xs font-bold text-gray-300">Oggetto:</label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--fg-secondary)]">Oggetto</label>
               <input
                 type="text"
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded border border-brand-border bg-[#090a0c] px-2.5 py-1 text-xs text-white focus:border-brand-blue focus:outline-none font-semibold"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--fg-primary)] font-medium focus:border-[var(--accent)] focus:outline-none"
               />
             </div>
 
-            {/* Body Text Row */}
-            <div className="rounded-lg border border-brand-border bg-[#121417] p-2.5 space-y-1">
-              <label className="text-xs font-bold text-gray-300">
-                Messaggio (puoi personalizzarlo liberamente prima di inviare):
-              </label>
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-[var(--fg-secondary)]">Messaggio</label>
               <textarea
-                rows={11}
+                rows={12}
                 value={bodyText}
                 onChange={(e) => setBodyText(e.target.value)}
-                className="w-full rounded border border-brand-border bg-[#090a0c] p-2.5 text-xs text-gray-200 focus:border-brand-blue focus:outline-none font-mono leading-relaxed"
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 text-[13px] text-[var(--fg-primary)] focus:border-[var(--accent)] focus:outline-none leading-relaxed"
               />
             </div>
 
-            {/* Status Feedback banner if any */}
             {sendStatus.message && (
               <div
                 className={`rounded-lg p-3 text-xs flex items-start gap-2 border ${
@@ -564,15 +549,15 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
                 }`}
               >
                 {sendStatus.type === 'success' ? (
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
                 ) : (
-                  <AlertCircle className="h-4 w-4 shrink-0 text-amber-400 mt-0.5" />
+                  <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 )}
                 <div>
                   <p>{sendStatus.message}</p>
                   {sendStatus.type === 'warning' && (
-                    <p className="mt-1 text-[11px] text-gray-300">
-                      Usa il pulsante <strong>"Apri in Gmail Web"</strong> o <strong>"Client Email"</strong> qui sotto per inviare immediatamente con un click!
+                    <p className="mt-1 text-xs text-[var(--fg-secondary)]">
+                      Usa &ldquo;Apri in Gmail&rdquo; oppure &ldquo;Client Email&rdquo; qui sotto.
                     </p>
                   )}
                 </div>
@@ -580,21 +565,30 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
             )}
           </div>
 
-          {/* Bottom Action Footer */}
-          <div className="p-3 border-t border-brand-border bg-[#0d0f12] flex flex-wrap items-center justify-between gap-2 shrink-0">
-            {/* Quick status button */}
+          <div className="px-4 py-3 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] flex flex-wrap items-center justify-between gap-2 shrink-0">
             <button
               onClick={markAsContacted}
-              className="flex items-center gap-1.5 rounded-lg border border-brand-blue/40 bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue px-3 py-1.5 text-xs font-bold transition-colors"
-              title="Segna questa azienda come contattata e passa alla prossima"
+              className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] hover:bg-[var(--bg-raised)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] px-3 py-1.5 text-xs font-medium transition-colors"
             >
-              <Check className="h-3.5 w-3.5" />
-              <span>Segna come Contattata & Salva</span>
+              <Check className="h-3.5 w-3.5 text-[var(--state-success)]" />
+              <span>Segna Contattata</span>
             </button>
 
-            {/* Main Email Launchers */}
             <div className="flex items-center gap-2 ml-auto">
-              {/* Option A: Gmail Web */}
+              <a
+                href={mailtoUrl}
+                onClick={() => {
+                  setTimeout(() => {
+                    if (window.confirm(`Vuoi segnare ${currentLead.name} come Contattata e passare alla prossima?`)) {
+                      markAsContacted();
+                    }
+                  }, 1000);
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] hover:bg-[var(--bg-raised)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] px-3 py-1.5 text-xs font-medium transition-colors"
+              >
+                <span>Client Email</span>
+              </a>
+
               <a
                 href={gmailUrl}
                 target="_blank"
@@ -606,46 +600,27 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
                     }
                   }, 1000);
                 }}
-                className="flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 text-xs font-bold transition-colors shadow-sm"
-                title="Apri direttamente la bozza in Gmail nel browser"
+                className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-raised)] hover:border-[var(--border-strong)] text-[var(--fg-primary)] px-3 py-1.5 text-xs font-medium transition-colors"
               >
                 <Mail className="h-3.5 w-3.5" />
-                <span>Apri in Gmail Web</span>
-                <ExternalLink className="h-3 w-3" />
+                <span>Apri in Gmail</span>
+                <ExternalLink className="h-3 w-3 text-[var(--fg-muted)]" />
               </a>
 
-              {/* Option B: Standard mailto */}
-              <a
-                href={mailtoUrl}
-                onClick={() => {
-                  setTimeout(() => {
-                    if (window.confirm(`Vuoi segnare ${currentLead.name} come Contattata e passare alla prossima?`)) {
-                      markAsContacted();
-                    }
-                  }, 1000);
-                }}
-                className="flex items-center gap-1.5 rounded-lg border border-brand-border bg-[#121417] hover:bg-gray-800 text-gray-200 px-3 py-1.5 text-xs font-semibold transition-colors"
-                title="Apri nel programma di posta predefinito del computer"
-              >
-                <span>Client Email (mailto)</span>
-              </a>
-
-              {/* Option C: Direct SMTP Server */}
               <button
                 onClick={handleSendSmtp}
                 disabled={isSendingSmtp}
-                className="flex items-center gap-1.5 rounded-lg bg-brand-blue hover:bg-brand-hover text-black px-3.5 py-1.5 text-xs font-bold shadow-neo-blue transition-colors disabled:opacity-50"
-                title="Invia direttamente tramite il server di posta di southdvstudio.eu"
+                className="flex items-center gap-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] px-3.5 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
               >
                 {isSendingSmtp ? (
                   <>
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                    <span>Invio in corso...</span>
+                    <span>Invio...</span>
                   </>
                 ) : (
                   <>
                     <Send className="h-3.5 w-3.5" />
-                    <span>Invia Subito (Server)</span>
+                    <span>Invia Subito (Aruba SMTP)</span>
                   </>
                 )}
               </button>
@@ -653,8 +628,8 @@ export const EmailOutboundView: React.FC<EmailOutboundViewProps> = ({
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-xs text-brand-muted">
-          <Mail className="h-8 w-8 text-gray-600 mb-2" />
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-xs text-[var(--fg-muted)]">
+          <Mail className="h-7 w-7 mb-2" strokeWidth={1.5} />
           <p>Nessuna azienda selezionata.</p>
         </div>
       )}

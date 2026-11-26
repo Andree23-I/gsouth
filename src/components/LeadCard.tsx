@@ -25,12 +25,12 @@ const NEXT_STAGE_MAP: Record<LeadStatus, LeadStatus | null> = {
 
 const CATEGORY_DOTS: Record<string, { dot: string; text: string }> = {
   'Ristorazione & Food': { dot: 'bg-amber-400', text: 'text-amber-300' },
-  'Fotografi & Wedding': { dot: 'bg-fuchsia-400', text: 'text-fuchsia-300' },
+  'Fotografi & Wedding': { dot: 'bg-pink-400', text: 'text-pink-300' },
   'Barber & Beauty': { dot: 'bg-cyan-400', text: 'text-cyan-300' },
   'Salute & Fisioterapia': { dot: 'bg-emerald-400', text: 'text-emerald-300' },
-  'Fitness & CrossFit': { dot: 'bg-rose-400', text: 'text-rose-300' },
-  'Studi Professionali': { dot: 'bg-indigo-400', text: 'text-indigo-300' },
-  Altro: { dot: 'bg-zinc-400', text: 'text-zinc-300' },
+  'Fitness & CrossFit': { dot: 'bg-orange-400', text: 'text-orange-300' },
+  'Studi Professionali': { dot: 'bg-sky-400', text: 'text-sky-300' },
+  Altro: { dot: 'bg-zinc-400', text: 'text-zinc-400' },
 };
 
 export const LeadCard: React.FC<LeadCardProps> = ({
@@ -73,62 +73,57 @@ export const LeadCard: React.FC<LeadCardProps> = ({
   return (
     <div
       onClick={() => onSelectLead(lead)}
-      className="group relative flex flex-col justify-between rounded-xl border border-white/[0.08] bg-[#14171d] p-3 hover:border-[#1c9cf0]/50 hover:bg-[#181c24] transition-all cursor-pointer"
+      className="group relative flex flex-col justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 hover:border-[var(--border-strong)] hover:bg-[var(--bg-raised)] transition-colors cursor-pointer"
     >
-      <div className="space-y-1.5">
-        {/* Top line: subtle category dot + value */}
-        <div className="flex items-center justify-between gap-2 text-[10px]">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2 text-[11px]">
           <span className={`flex items-center gap-1.5 font-medium truncate ${catStyle.text}`}>
             <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${catStyle.dot}`} />
             <span className="truncate">{lead.category.split('&')[0].trim()}</span>
           </span>
-          <span className="shrink-0 font-semibold text-zinc-400">
+          <span className="shrink-0 font-mono tabular-nums text-[var(--fg-secondary)]">
             {formatCurrency(lead.estimatedValue || 599)}
           </span>
         </div>
 
-        {/* Company Name */}
-        <h4 className="font-semibold text-[13px] text-white group-hover:text-[#1c9cf0] transition-colors line-clamp-1">
+        <h4 className="font-semibold text-[13.5px] text-[var(--fg-primary)] group-hover:text-[var(--accent)] transition-colors line-clamp-1">
           {lead.name}
         </h4>
 
-        {/* Location */}
-        <div className="flex items-center gap-1 text-[11px] text-zinc-400">
-          <MapPin className="h-3 w-3 shrink-0 text-zinc-500" />
+        <div className="flex items-center gap-1.5 text-xs text-[var(--fg-muted)]">
+          <MapPin className="h-3 w-3 shrink-0" strokeWidth={1.75} />
           <span className="truncate">{lead.zone || lead.address}</span>
         </div>
 
-        {/* Hook */}
         {lead.hook && (
-          <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed pt-0.5">
+          <p className="text-xs text-[var(--fg-secondary)] line-clamp-2 leading-[1.45] pt-0.5">
             {lead.hook}
           </p>
         )}
       </div>
 
-      {/* Action Row */}
-      <div className="mt-3 pt-2 border-t border-white/[0.06] flex items-center justify-between gap-1.5">
+      <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between gap-2">
         {waNumber ? (
           <button
             onClick={handleWhatsApp}
-            title="Invia messaggio su WhatsApp"
-            className="flex-1 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 py-1.5 px-2 text-[11px] font-semibold transition-colors"
+            title="Apri WhatsApp con messaggio personalizzato"
+            className="flex-1 flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] hover:bg-[var(--bg-raised)] text-[var(--fg-primary)] py-1.5 px-2.5 text-xs font-medium transition-colors"
           >
-            <MessageSquare className="h-3 w-3" />
+            <MessageSquare className="h-3.5 w-3.5 text-[var(--state-success)]" strokeWidth={1.75} />
             <span>WhatsApp</span>
           </button>
         ) : (
-          <span className="text-[10px] text-zinc-500 px-1">Solo scheda</span>
+          <span className="text-[11px] text-[var(--fg-muted)] px-1">Apri scheda</span>
         )}
 
         {nextStatus && (
           <button
             onClick={handleAdvance}
             title={`Sposta in ${nextStatus}`}
-            className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-white/[0.03] hover:bg-[#1c9cf0] hover:text-black hover:border-[#1c9cf0] px-2.5 py-1.5 text-[11px] font-semibold text-zinc-300 transition-colors"
+            className="flex items-center gap-1 rounded-lg bg-[var(--bg-inset)] hover:bg-[var(--accent)] hover:text-[var(--accent-fg)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] transition-colors"
           >
             <span>Avanza</span>
-            <ArrowRight className="h-3 w-3" />
+            <ArrowRight className="h-3 w-3" strokeWidth={1.75} />
           </button>
         )}
       </div>

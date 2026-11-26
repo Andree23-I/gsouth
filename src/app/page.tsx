@@ -424,8 +424,7 @@ export default function CrmDashboardPage() {
   };
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#090a0c] text-white flex flex-col lg:flex-row" suppressHydrationWarning>
-      {/* Clean Left Navigation Sidebar (responsive top bar on mobile) */}
+    <div className="h-screen w-screen overflow-hidden bg-[var(--bg-canvas)] text-[var(--fg-primary)] flex flex-col lg:flex-row" suppressHydrationWarning>
       <AppSidebar
         activeTab={activeMainTab}
         onTabChange={setActiveMainTab}
@@ -445,46 +444,43 @@ export default function CrmDashboardPage() {
         onClearAll={handleClearAll}
       />
 
-      {/* Right Workspace Column */}
       <div className="flex-1 min-w-0 min-h-0 flex flex-col">
-        {/* Clean Contextual Top Bar */}
-        <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-white/[0.06] bg-[#0b0d11]">
+        <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
           <div className="min-w-0">
-            <h1 className="text-sm sm:text-base font-bold text-white truncate">
+            <h1 className="text-[15px] sm:text-base font-semibold tracking-[-0.015em] text-[var(--fg-primary)] truncate">
               {sectionMeta[activeMainTab].title}
             </h1>
-            <p className="text-[11px] text-zinc-400 truncate">
+            <p className="text-xs text-[var(--fg-muted)] truncate mt-0.5 tabular-nums">
               {sectionMeta[activeMainTab].subtitle}
             </p>
           </div>
 
           {activeMainTab === 'outbound' && (
             <div className="flex flex-wrap items-center gap-2">
-              {/* Search */}
               <div className="relative w-44 sm:w-56">
-                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-muted)]" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cerca nome o zona..."
-                  className="w-full rounded-lg border border-white/[0.08] bg-[#12151b] py-1.5 pl-8 pr-7 text-xs text-white placeholder-zinc-500 focus:border-[#1c9cf0] focus:outline-none"
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] py-1.5 pl-8 pr-7 text-xs text-[var(--fg-primary)] placeholder-[var(--fg-muted)] focus:border-[var(--accent)] focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--fg-muted)] hover:text-[var(--fg-primary)]"
+                    aria-label="Pulisci ricerca"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 )}
               </div>
 
-              {/* Clean Category Dropdown */}
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="rounded-lg border border-white/[0.08] bg-[#12151b] px-2.5 py-1.5 text-xs font-medium text-zinc-200 focus:border-[#1c9cf0] focus:outline-none"
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-xs font-medium text-[var(--fg-secondary)] focus:border-[var(--accent)] focus:outline-none"
               >
                 <option value="all">Tutte le categorie</option>
                 <option value="Ristorazione & Food">Ristorazione &amp; Food</option>
@@ -496,28 +492,27 @@ export default function CrmDashboardPage() {
                 <option value="Altro">Altro</option>
               </select>
 
-              {/* View Mode Switch */}
-              <div className="flex items-center rounded-lg border border-white/[0.08] bg-[#12151b] p-0.5">
+              <div className="flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5">
                 <button
                   onClick={() => setViewMode('kanban')}
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     viewMode === 'kanban'
-                      ? 'bg-[#1c9cf0] text-black font-semibold'
-                      : 'text-zinc-400 hover:text-white'
+                      ? 'bg-[var(--bg-raised)] text-[var(--fg-primary)] font-semibold'
+                      : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
                   }`}
                 >
-                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span className="hidden sm:inline">Bacheca</span>
                 </button>
                 <button
                   onClick={() => setViewMode('table')}
-                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
                     viewMode === 'table'
-                      ? 'bg-[#1c9cf0] text-black font-semibold'
-                      : 'text-zinc-400 hover:text-white'
+                      ? 'bg-[var(--bg-raised)] text-[var(--fg-primary)] font-semibold'
+                      : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
                   }`}
                 >
-                  <ListFilter className="h-3.5 w-3.5" />
+                  <ListFilter className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span className="hidden sm:inline">Lista</span>
                 </button>
               </div>
@@ -525,7 +520,6 @@ export default function CrmDashboardPage() {
           )}
         </header>
 
-        {/* Main View Area */}
         <main className="flex-1 min-h-0 p-3 sm:p-4 overflow-hidden">
         {activeMainTab === 'outbound' ? (
           viewMode === 'kanban' ? (

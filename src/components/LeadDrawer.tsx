@@ -243,12 +243,12 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
                     }
                     className="mt-1 w-full rounded-lg border border-brand-border bg-[#090a0c] p-2.5 text-xs text-white focus:border-brand-blue focus:outline-none"
                   >
-                    <option value="da_contattare">📌 Da contattare</option>
-                    <option value="contattato">🚀 Contattato (Pitch Inviato)</option>
-                    <option value="interessato">💬 Interessato / Risposto</option>
-                    <option value="bozza_inviata">🎨 Bozza Inviata</option>
-                    <option value="chiuso">🏆 Chiuso (Cliente Acquisito)</option>
-                    <option value="rifiutato">❌ Rifiutato / Non Interessato</option>
+                    <option value="da_contattare">Da contattare</option>
+                    <option value="contattato">Contattato (Pitch Inviato)</option>
+                    <option value="interessato">Interessato / Risposto</option>
+                    <option value="bozza_inviata">Bozza Inviata</option>
+                    <option value="chiuso">Chiuso (Cliente Acquisito)</option>
+                    <option value="rifiutato">Archiviato / Non Interessato</option>
                   </select>
                 </div>
 
@@ -263,9 +263,9 @@ export const LeadDrawer: React.FC<LeadDrawerProps> = ({
                     }
                     className="mt-1 w-full rounded-lg border border-brand-border bg-[#090a0c] p-2.5 text-xs text-white focus:border-brand-blue focus:outline-none"
                   >
-                    <option value="Alta">🔥 Alta</option>
-                    <option value="Media">⚡ Media</option>
-                    <option value="Bassa">💤 Bassa</option>
+                    <option value="Alta">Alta</option>
+                    <option value="Media">Media</option>
+                    <option value="Bassa">Bassa</option>
                   </select>
                 </div>
               </div>

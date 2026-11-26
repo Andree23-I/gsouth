@@ -211,24 +211,25 @@ export async function geocodeLeadWithNominatim(lead: CompanyLead): Promise<GeoCo
 
 export function getCategoryVisuals(category: LeadCategory): {
   emoji: string;
+  code: string;
   color: string;
   label: string;
 } {
   switch (category) {
     case 'Ristorazione & Food':
-      return { emoji: '🍕', color: '#f97316', label: 'Food & Ristorazione' };
+      return { emoji: 'FD', code: 'FD', color: '#f59e0b', label: 'Food & Ristorazione' };
     case 'Fotografi & Wedding':
-      return { emoji: '📸', color: '#ec4899', label: 'Fotografi & Wedding' };
+      return { emoji: 'PH', code: 'PH', color: '#ec4899', label: 'Fotografi & Wedding' };
     case 'Barber & Beauty':
-      return { emoji: '💈', color: '#a855f7', label: 'Barber & Beauty' };
+      return { emoji: 'BB', code: 'BB', color: '#06b6d4', label: 'Barber & Beauty' };
     case 'Salute & Fisioterapia':
-      return { emoji: '🩺', color: '#06b6d4', label: 'Salute & Fisio' };
+      return { emoji: 'MD', code: 'MD', color: '#10b981', label: 'Salute & Fisio' };
     case 'Fitness & CrossFit':
-      return { emoji: '🏋️', color: '#eab308', label: 'Fitness & CrossFit' };
+      return { emoji: 'FT', code: 'FT', color: '#f97316', label: 'Fitness & CrossFit' };
     case 'Studi Professionali':
-      return { emoji: '💼', color: '#3b82f6', label: 'Studi Professionali' };
+      return { emoji: 'ST', code: 'ST', color: '#60a5fa', label: 'Studi Professionali' };
     default:
-      return { emoji: '📍', color: '#94a3b8', label: 'Altro' };
+      return { emoji: 'AZ', code: 'AZ', color: '#94a3b8', label: 'Altro' };
   }
 }
 

@@ -5,13 +5,7 @@ import { CompanyLead, LeadStatus } from '../types/crm';
 import { formatCurrency } from '../lib/utils';
 import { generateWhatsAppUrl, interpolateTemplate } from '../lib/whatsapp';
 import { OUTREACH_TEMPLATES } from '../data/templates';
-import {
-  MessageSquare,
-  Phone,
-  Eye,
-  Trash2,
-  MapPin,
-} from 'lucide-react';
+import { MessageSquare, Eye, Trash2, MapPin } from 'lucide-react';
 
 interface TableViewProps {
   leads: CompanyLead[];
@@ -22,12 +16,12 @@ interface TableViewProps {
 }
 
 const STATUS_OPTIONS: { value: LeadStatus; label: string }[] = [
-  { value: 'da_contattare', label: '📌 Da contattare' },
-  { value: 'contattato', label: '🚀 Contattato' },
-  { value: 'interessato', label: '💬 Interessato' },
-  { value: 'bozza_inviata', label: '🎨 Bozza Inviata' },
-  { value: 'chiuso', label: '🏆 Chiuso' },
-  { value: 'rifiutato', label: '❌ Rifiutato' },
+  { value: 'da_contattare', label: 'Da contattare' },
+  { value: 'contattato', label: 'Contattato' },
+  { value: 'interessato', label: 'Interessato' },
+  { value: 'bozza_inviata', label: 'Bozza inviata' },
+  { value: 'chiuso', label: 'Chiuso' },
+  { value: 'rifiutato', label: 'Archiviato' },
 ];
 
 export const TableView: React.FC<TableViewProps> = ({
@@ -38,25 +32,25 @@ export const TableView: React.FC<TableViewProps> = ({
   onTrackContact,
 }) => {
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden rounded-xl border border-brand-border bg-brand-card">
+    <div className="h-full w-full flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
       <div className="flex-1 overflow-auto">
-        <table className="w-full text-left text-xs">
-          <thead className="sticky top-0 z-10 border-b border-brand-border bg-[#0d0f12] text-gray-400 font-semibold uppercase tracking-wider text-[10px]">
+        <table className="w-full text-left text-[13px] border-collapse">
+          <thead className="sticky top-0 z-10 border-b border-[var(--border-subtle)] bg-[var(--bg-chrome)] text-[var(--fg-muted)] font-semibold uppercase tracking-wider text-[11px]">
             <tr>
-              <th className="py-2.5 px-3">Attività & Zona</th>
-              <th className="py-2.5 px-2">Nicchia</th>
-              <th className="py-2.5 px-2">Presenza</th>
-              <th className="py-2.5 px-2">Contatti</th>
-              <th className="py-2.5 px-2">Leva / Hook</th>
-              <th className="py-2.5 px-2">Valore</th>
-              <th className="py-2.5 px-2">Stato</th>
-              <th className="py-2.5 px-3 text-right">Azioni</th>
+              <th className="py-3 px-4">Attività &amp; Zona</th>
+              <th className="py-3 px-3">Categoria</th>
+              <th className="py-3 px-3">Presenza</th>
+              <th className="py-3 px-3">Contatto</th>
+              <th className="py-3 px-3">Leva / Nota</th>
+              <th className="py-3 px-3 text-right">Valore</th>
+              <th className="py-3 px-3">Stato</th>
+              <th className="py-3 px-4 text-right">Azioni</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-brand-border/60 text-gray-300">
+          <tbody className="divide-y divide-[var(--border-subtle)]/60 text-[var(--fg-secondary)]">
             {leads.length === 0 ? (
               <tr>
-                <td colSpan={8} className="py-8 text-center text-brand-muted">
+                <td colSpan={8} className="py-10 text-center text-[var(--fg-muted)]">
                   Nessuna attività presente.
                 </td>
               </tr>
@@ -81,63 +75,52 @@ export const TableView: React.FC<TableViewProps> = ({
                 return (
                   <tr
                     key={lead.id}
-                    className="hover:bg-brand-cardHover/70 transition-colors cursor-pointer group"
+                    className="hover:bg-[var(--bg-raised)] transition-colors cursor-pointer group"
                     onClick={() => onSelectLead(lead)}
                   >
-                    {/* Business Name */}
-                    <td className="py-2 px-3">
-                      <div className="font-bold text-white group-hover:text-brand-blue transition-colors">
+                    <td className="py-2.5 px-4">
+                      <div className="font-semibold text-[var(--fg-primary)] group-hover:text-[var(--accent)] transition-colors">
                         {lead.name}
                       </div>
-                      <div className="flex items-center gap-1 text-[10px] text-brand-muted">
-                        <MapPin className="h-2.5 w-2.5 shrink-0" />
-                        <span className="truncate max-w-[180px]">{lead.zone || lead.address}</span>
+                      <div className="flex items-center gap-1 text-xs text-[var(--fg-muted)] mt-0.5">
+                        <MapPin className="h-3 w-3 shrink-0" strokeWidth={1.75} />
+                        <span className="truncate max-w-[200px]">{lead.zone || lead.address}</span>
                       </div>
                     </td>
 
-                    {/* Category */}
-                    <td className="py-2 px-2 whitespace-nowrap">
-                      <span className="rounded border border-brand-border bg-[#090a0c] px-1.5 py-0.5 text-[10px] font-semibold text-gray-300">
-                        {lead.category.split('&')[0]}
+                    <td className="py-2.5 px-3 whitespace-nowrap">
+                      <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-2 py-0.5 text-xs font-medium text-[var(--fg-secondary)]">
+                        {lead.category.split('&')[0].trim()}
                       </span>
                     </td>
 
-                    {/* Presence Type */}
-                    <td className="py-2 px-2 whitespace-nowrap">
-                      <span className="text-[10px] text-orange-400 font-bold">
-                        {lead.presenceType}
-                      </span>
+                    <td className="py-2.5 px-3 whitespace-nowrap text-xs text-[var(--fg-secondary)]">
+                      {lead.presenceType}
                     </td>
 
-                    {/* Contacts */}
-                    <td className="py-2 px-2 whitespace-nowrap font-mono text-[11px]">
+                    <td className="py-2.5 px-3 whitespace-nowrap font-mono tabular-nums text-xs">
                       {lead.mobile ? (
-                        <span className="text-emerald-400">{lead.mobile}</span>
+                        <span className="text-[var(--state-success)]">{lead.mobile}</span>
                       ) : lead.phone ? (
-                        <span className="text-gray-300">{lead.phone}</span>
+                        <span className="text-[var(--fg-secondary)]">{lead.phone}</span>
                       ) : (
-                        <span className="text-gray-500 text-[10px]">-</span>
+                        <span className="text-[var(--fg-muted)]">—</span>
                       )}
                     </td>
 
-                    {/* Hook */}
-                    <td className="py-2 px-2 max-w-[220px]">
-                      <p className="line-clamp-1 text-[11px] text-gray-300">
-                        {lead.hook}
-                      </p>
+                    <td className="py-2.5 px-3 max-w-[240px]">
+                      <p className="line-clamp-1 text-xs text-[var(--fg-secondary)]">{lead.hook}</p>
                     </td>
 
-                    {/* Value */}
-                    <td className="py-2 px-2 whitespace-nowrap font-bold text-emerald-400">
+                    <td className="py-2.5 px-3 whitespace-nowrap text-right font-mono tabular-nums font-medium text-[var(--fg-primary)]">
                       {formatCurrency(lead.estimatedValue)}
                     </td>
 
-                    {/* Status Select */}
-                    <td className="py-2 px-2 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                    <td className="py-2.5 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                       <select
                         value={lead.status}
                         onChange={(e) => onUpdateStatus(lead.id, e.target.value as LeadStatus)}
-                        className="rounded border border-brand-border bg-[#090a0c] px-1.5 py-0.5 text-xs text-white focus:border-brand-blue focus:outline-none"
+                        className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-1 text-xs text-[var(--fg-primary)] focus:border-[var(--accent)] focus:outline-none"
                       >
                         {STATUS_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -147,9 +130,8 @@ export const TableView: React.FC<TableViewProps> = ({
                       </select>
                     </td>
 
-                    {/* Actions */}
-                    <td className="py-2 px-3 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                      <div className="flex items-center justify-end gap-1">
+                    <td className="py-2.5 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1.5">
                         {waNumber && (
                           <a
                             href={waUrl}
@@ -157,19 +139,19 @@ export const TableView: React.FC<TableViewProps> = ({
                             rel="noreferrer"
                             onClick={() => onTrackContact()}
                             title="Invia WhatsApp"
-                            className="flex h-6 items-center gap-1 rounded bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-400 border border-emerald-500/30 px-1.5 text-[10px] font-bold"
+                            className="flex h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-chrome)] hover:bg-[var(--bg-raised)] text-[var(--fg-primary)] px-2 text-xs font-medium transition-colors"
                           >
-                            <MessageSquare className="h-2.5 w-2.5" />
+                            <MessageSquare className="h-3 w-3 text-[var(--state-success)]" />
                             <span>WA</span>
                           </a>
                         )}
 
                         <button
                           onClick={() => onSelectLead(lead)}
-                          title="Vedi scheda"
-                          className="flex h-6 w-6 items-center justify-center rounded border border-brand-border bg-[#090a0c] text-gray-300 hover:text-brand-blue"
+                          title="Apri scheda"
+                          className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-chrome)] text-[var(--fg-secondary)] hover:text-[var(--accent)] transition-colors"
                         >
-                          <Eye className="h-3 w-3" />
+                          <Eye className="h-3.5 w-3.5" />
                         </button>
 
                         <button
@@ -179,9 +161,9 @@ export const TableView: React.FC<TableViewProps> = ({
                             }
                           }}
                           title="Elimina"
-                          className="flex h-6 w-6 items-center justify-center rounded border border-brand-border bg-[#090a0c] text-gray-500 hover:text-rose-400"
+                          className="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-chrome)] text-[var(--fg-muted)] hover:text-[var(--state-danger)] transition-colors"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     </td>

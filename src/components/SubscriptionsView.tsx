@@ -469,161 +469,109 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
   };
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden rounded-xl border border-brand-border bg-brand-card">
-      {/* Top Header & Metrics Bar */}
-      <div className="shrink-0 border-b border-brand-border bg-[#0d0f12] p-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2.5">
-            <div className="rounded-lg bg-emerald-500/15 p-2 text-emerald-400 border border-emerald-500/30">
-              <CreditCard className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-extrabold text-sm text-white">Abbonamenti & Clienti Ricorrenti</h3>
-                <span className="rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.2 text-[10px] font-bold">
-                  MRR Live
-                </span>
-              </div>
-              <p className="text-[11px] text-brand-muted">
-                Gestione canoni mensili, rinnovi e sincronizzazione con southdvstudio.eu
-              </p>
+    <div className="h-full w-full flex flex-col overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-chrome)]">
+      {/* Top KPI Summary Strip */}
+      <div className="shrink-0 border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5 space-y-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-[var(--fg-muted)]">MRR (Entrate Mensili)</div>
+            <div className="text-lg font-semibold font-mono tabular-nums text-[var(--state-success)] mt-0.5">
+              {formatCurrency(metrics.mrr)}
+              <span className="text-xs font-normal text-[var(--fg-muted)] ml-1">/mese</span>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={openNewModal}
-              className="flex items-center gap-1.5 rounded-lg bg-brand-blue hover:bg-brand-hover text-black px-3 py-1.5 text-xs font-bold shadow-neo-blue transition-all"
-            >
-              <Plus className="h-4 w-4" />
-              <span>Nuovo Abbonamento</span>
-            </button>
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-[var(--fg-muted)]">ARR (Proiezione Annua)</div>
+            <div className="text-lg font-semibold font-mono tabular-nums text-[var(--fg-primary)] mt-0.5">
+              {formatCurrency(metrics.arr)}
+              <span className="text-xs font-normal text-[var(--fg-muted)] ml-1">/anno</span>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-[var(--fg-muted)]">Clienti Attivi</div>
+            <div className="text-lg font-semibold font-mono tabular-nums text-[var(--fg-primary)] mt-0.5">
+              {metrics.activeCount}
+              <span className="text-xs font-normal text-[var(--fg-muted)] ml-1.5">
+                su {metrics.totalCount}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] px-3.5 py-2.5">
+            <div className="text-[11px] font-medium text-[var(--fg-muted)]">Rinnovi entro 30 gg</div>
+            <div className="text-lg font-semibold font-mono tabular-nums text-[var(--state-warning)] mt-0.5">
+              {metrics.expiringIn30DaysCount}
+              <span className="text-xs font-normal text-[var(--fg-muted)] ml-1.5">in scadenza</span>
+            </div>
           </div>
         </div>
 
-        {/* 4 KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-          {/* MRR */}
-          <div className="rounded-lg border border-brand-border/80 bg-[#121417] p-2.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                MRR (Entrate Mensili)
-              </span>
-              <div className="text-lg font-black text-emerald-400">
-                {formatCurrency(metrics.mrr)}
-                <span className="text-[11px] font-normal text-gray-400">/mese</span>
-              </div>
+        {/* Filter & Action Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-52 sm:w-64">
+              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--fg-muted)]" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Cerca cliente, dominio, piano..."
+                className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] py-1.5 pl-8 pr-3 text-xs text-[var(--fg-primary)] placeholder-[var(--fg-muted)] focus:border-[var(--accent)] focus:outline-none"
+              />
             </div>
-            <div className="rounded-full bg-emerald-500/10 p-2 text-emerald-400 border border-emerald-500/20">
-              <TrendingUp className="h-4 w-4" />
+
+            <div className="flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 overflow-x-auto">
+              {(['all', 'Attivo', 'In Rinnovo', 'In Sospeso', 'Cancellato'] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setStatusFilter(st)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors ${
+                    statusFilter === st
+                      ? 'bg-[var(--bg-raised)] text-[var(--fg-primary)] font-semibold'
+                      : 'text-[var(--fg-muted)] hover:text-[var(--fg-primary)]'
+                  }`}
+                >
+                  {st === 'all' ? `Tutti (${subscriptions.length})` : st}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* ARR */}
-          <div className="rounded-lg border border-brand-border/80 bg-[#121417] p-2.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                ARR (Proiezione Annua)
-              </span>
-              <div className="text-lg font-black text-cyan-400">
-                {formatCurrency(metrics.arr)}
-                <span className="text-[11px] font-normal text-gray-400">/anno</span>
-              </div>
-            </div>
-            <div className="rounded-full bg-cyan-500/10 p-2 text-cyan-400 border border-cyan-500/20">
-              <DollarSign className="h-4 w-4" />
-            </div>
-          </div>
-
-          {/* Active Subscriptions */}
-          <div className="rounded-lg border border-brand-border/80 bg-[#121417] p-2.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                Clienti Attivi
-              </span>
-              <div className="text-lg font-black text-white">
-                {metrics.activeCount}
-                <span className="text-xs font-semibold text-gray-400 ml-1">
-                  su {metrics.totalCount} tot
-                </span>
-              </div>
-            </div>
-            <div className="rounded-full bg-brand-blue/10 p-2 text-brand-blue border border-brand-blue/20">
-              <CheckCircle2 className="h-4 w-4" />
-            </div>
-          </div>
-
-          {/* Renewals within 30 days */}
-          <div className="rounded-lg border border-brand-border/80 bg-[#121417] p-2.5 flex items-center justify-between">
-            <div>
-              <span className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">
-                Rinnovi a 30 Giorni
-              </span>
-              <div className="text-lg font-black text-amber-400">
-                {metrics.expiringIn30DaysCount}
-                <span className="text-xs font-semibold text-gray-400 ml-1">in scadenza</span>
-              </div>
-            </div>
-            <div className="rounded-full bg-amber-500/10 p-2 text-amber-400 border border-amber-500/20">
-              <AlertTriangle className="h-4 w-4" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 p-2.5 border-b border-brand-border bg-[#090a0c]">
-        {/* Search */}
-        <div className="relative w-56 sm:w-72">
-          <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-muted" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cerca cliente, dominio, piano..."
-            className="w-full rounded-md border border-brand-border bg-[#121417] py-1 pl-7 pr-3 text-xs text-white placeholder-brand-muted focus:border-brand-blue focus:outline-none"
-          />
-        </div>
-
-        {/* Status Filters */}
-        <div className="flex items-center gap-1 overflow-x-auto">
-          {(['all', 'Attivo', 'In Rinnovo', 'In Sospeso', 'Cancellato'] as const).map((st) => (
-            <button
-              key={st}
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
-                statusFilter === st
-                  ? 'bg-brand-blue text-black font-bold'
-                  : 'bg-[#121417] text-gray-400 hover:text-white border border-brand-border'
-              }`}
-            >
-              {st === 'all' ? `Tutti (${subscriptions.length})` : st}
-            </button>
-          ))}
+          <button
+            onClick={openNewModal}
+            className="flex items-center gap-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] px-3.5 py-1.5 text-xs font-semibold transition-colors"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={2.25} />
+            <span>Nuovo Abbonamento</span>
+          </button>
         </div>
       </div>
 
       {/* Subscriptions List */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-2.5 scrollbar-thin">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
         {subscriptions.length === 0 ? (
-          <div className="h-64 flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-border/60 text-center p-6 text-xs text-brand-muted">
-            <div className="rounded-full bg-emerald-500/10 p-3 text-emerald-400 mb-2">
-              <CreditCard className="h-6 w-6" />
+          <div className="h-64 flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] text-center p-6 text-xs text-[var(--fg-muted)]">
+            <div className="rounded-full bg-[var(--bg-surface)] p-3 text-[var(--accent)] mb-3 border border-[var(--border-subtle)]">
+              <CreditCard className="h-5 w-5" strokeWidth={1.75} />
             </div>
-            <h4 className="font-bold text-sm text-white mb-1">Nessun abbonamento attivo registrato</h4>
-            <p className="max-w-md text-gray-400 text-xs mb-3">
-              I dati sono sincronizzati con la tabella <code className="text-emerald-400">subscriptions</code> di Supabase. Puoi aggiungere un nuovo cliente ricorrente o convertire un lead completato.
+            <h4 className="font-semibold text-sm text-[var(--fg-primary)] mb-1">
+              Nessun abbonamento attivo registrato
+            </h4>
+            <p className="max-w-md text-[var(--fg-secondary)] text-[13px] mb-4">
+              Dati sincronizzati con <span className="font-mono text-[var(--accent)]">subscriptions</span> su Supabase.
             </p>
             <button
               onClick={openNewModal}
-              className="flex items-center gap-1.5 rounded-lg bg-emerald-500 text-black px-3 py-1.5 text-xs font-bold shadow-sm hover:bg-emerald-400 transition-colors"
+              className="flex items-center gap-1.5 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] px-3.5 py-2 text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors"
             >
               <Plus className="h-4 w-4" />
-              <span>Aggiungi il Primo Abbonamento</span>
+              <span>Aggiungi Abbonamento</span>
             </button>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="h-44 flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-border/60 text-center text-xs text-brand-muted">
+          <div className="h-44 flex flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border-subtle)] text-center text-xs text-[var(--fg-muted)]">
             <p>Nessun abbonamento trovato con i filtri selezionati.</p>
           </div>
         ) : (
@@ -644,30 +592,30 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
             return (
               <div
                 key={sub.id}
-                className="rounded-xl border border-brand-border bg-[#0d0f12] p-3.5 shadow-sm hover:border-gray-700 transition-colors"
+                className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 hover:border-[var(--border-strong)] transition-colors space-y-3"
               >
-                <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 flex-wrap">
                     <span
-                      className={`rounded px-2 py-0.5 text-[10px] font-bold border ${
+                      className={`rounded-md px-2 py-0.5 text-[11px] font-medium border ${
                         sub.status === 'Attivo'
-                          ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                           : sub.status === 'In Rinnovo'
-                          ? 'bg-blue-500/15 text-blue-400 border-blue-500/30'
+                          ? 'bg-[var(--accent)]/15 text-[var(--accent)] border-[var(--accent)]/30'
                           : sub.status === 'In Sospeso'
-                          ? 'bg-amber-500/15 text-amber-400 border-amber-500/30'
-                          : 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+                          ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                          : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
                       }`}
                     >
                       {sub.status}
                     </span>
 
-                    <h4 className="font-extrabold text-sm text-white">
+                    <h4 className="font-semibold text-sm text-[var(--fg-primary)]">
                       {sub.businessName || sub.clientName}
                     </h4>
 
                     {sub.businessName && sub.businessName !== sub.clientName && (
-                      <span className="text-xs text-brand-muted">({sub.clientName})</span>
+                      <span className="text-xs text-[var(--fg-muted)]">({sub.clientName})</span>
                     )}
 
                     {sub.domain && (
@@ -675,7 +623,7 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                         href={`https://${sub.domain}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1 rounded bg-[#121417] px-2 py-0.5 border border-brand-border text-[11px] text-brand-blue hover:underline"
+                        className="flex items-center gap-1 rounded-md bg-[var(--bg-chrome)] px-2 py-0.5 border border-[var(--border-subtle)] text-xs font-mono text-[var(--accent)] hover:underline"
                       >
                         <Globe className="h-3 w-3" />
                         <span>{sub.domain}</span>
@@ -684,57 +632,53 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     )}
                   </div>
 
-                  {/* Plan & Amount */}
-                  <div className="flex items-center gap-2">
-                    <span className="rounded bg-brand-card px-2 py-0.5 border border-brand-border text-xs text-gray-300 font-semibold">
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-md bg-[var(--bg-chrome)] px-2.5 py-0.5 border border-[var(--border-subtle)] text-xs text-[var(--fg-secondary)] font-medium">
                       {sub.plan}
                     </span>
-                    <span className="text-sm font-extrabold text-emerald-400">
+                    <span className="text-sm font-semibold font-mono tabular-nums text-[var(--state-success)]">
                       {formatCurrency(sub.amount)}
-                      <span className="text-[10px] font-normal text-gray-400 ml-0.5">
+                      <span className="text-xs font-normal text-[var(--fg-muted)] ml-0.5">
                         /{sub.billingCycle === 'annuale' ? 'anno' : 'mese'}
                       </span>
                     </span>
                   </div>
                 </div>
 
-                {/* Details Grid */}
-                <div className="flex flex-wrap items-center gap-4 text-xs text-gray-300 mb-2.5 bg-[#090a0c] p-2.5 rounded-lg border border-brand-border/60">
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--fg-secondary)]">
                   <button
                     type="button"
                     onClick={() => openEmailModal(sub)}
-                    className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 hover:underline transition-colors"
-                    title="Clicca per scrivere un'email a questo cliente"
+                    className="flex items-center gap-1.5 font-mono text-[var(--accent)] hover:underline"
                   >
                     <Mail className="h-3.5 w-3.5" />
-                    <span className="font-medium">{sub.email}</span>
+                    <span>{sub.email}</span>
                   </button>
 
                   {sub.phone && (
-                    <span className="flex items-center gap-1 text-gray-400 font-mono">
-                      <Phone className="h-3.5 w-3.5 text-gray-500" />
+                    <span className="flex items-center gap-1.5 font-mono tabular-nums text-[var(--fg-muted)]">
+                      <Phone className="h-3.5 w-3.5" />
                       <span>{sub.phone}</span>
                     </span>
                   )}
 
-                  <span className="flex items-center gap-1 text-gray-400">
-                    <CreditCard className="h-3.5 w-3.5 text-gray-500" />
+                  <span className="flex items-center gap-1.5 text-[var(--fg-muted)]">
+                    <CreditCard className="h-3.5 w-3.5" />
                     <span>{sub.paymentMethod}</span>
                   </span>
 
-                  <span className="flex items-center gap-1 text-gray-400">
-                    <Calendar className="h-3.5 w-3.5 text-gray-500" />
+                  <span className="flex items-center gap-1.5 font-mono tabular-nums text-[var(--fg-muted)]">
+                    <Calendar className="h-3.5 w-3.5" />
                     <span>Inizio: {formatDate(sub.startDate)}</span>
                   </span>
 
-                  {/* Renewal Date with Badge */}
                   <span
-                    className={`flex items-center gap-1.5 font-semibold ${
+                    className={`flex items-center gap-1.5 font-mono tabular-nums font-medium ${
                       isOverdue
                         ? 'text-rose-400'
                         : isExpiringSoon
-                        ? 'text-amber-400'
-                        : 'text-gray-300'
+                        ? 'text-amber-300'
+                        : 'text-[var(--fg-secondary)]'
                     }`}
                   >
                     <Clock className="h-3.5 w-3.5" />
@@ -743,46 +687,42 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                       <button
                         type="button"
                         onClick={() => openEmailModal(sub, 'renewal_upcoming')}
-                        className="bg-amber-500/20 hover:bg-amber-500/30 text-amber-400 border border-amber-500/30 text-[10px] px-1.5 py-0.2 rounded font-bold cursor-pointer transition-colors"
-                        title="Clicca per inviare avviso di rinnovo via email"
+                        className="ml-1 rounded-md border border-amber-500/30 bg-amber-500/15 px-2 py-0.5 text-[11px] font-sans font-medium text-amber-300 hover:bg-amber-500/25"
                       >
-                        Avvisa Rinnovo ⏰
+                        Avvisa rinnovo
                       </button>
                     )}
                     {isOverdue && (
                       <button
                         type="button"
                         onClick={() => openEmailModal(sub, 'payment_reminder')}
-                        className="bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 border border-rose-500/30 text-[10px] px-1.5 py-0.2 rounded font-bold cursor-pointer transition-colors"
-                        title="Clicca per inviare sollecito pagamento via email"
+                        className="ml-1 rounded-md border border-rose-500/30 bg-rose-500/15 px-2 py-0.5 text-[11px] font-sans font-medium text-rose-300 hover:bg-rose-500/25"
                       >
-                        Scaduto • Sollecita ⚠️
+                        Scaduto — Sollecita
                       </button>
                     )}
                   </span>
 
                   {sub.autoRenew && (
-                    <span className="text-[10px] text-emerald-400/90 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
-                      Rinnovo automatico attivo
+                    <span className="text-[11px] text-[var(--state-success)]">
+                      Rinnovo automatico
                     </span>
                   )}
                 </div>
 
-                {/* Notes */}
                 {sub.notes && (
-                  <p className="text-xs text-gray-400 leading-relaxed bg-[#121417] p-2 rounded-lg border border-brand-border/40 mb-2.5">
+                  <p className="text-[13px] text-[var(--fg-secondary)] leading-relaxed border-t border-[var(--border-subtle)]/50 pt-2.5">
                     {sub.notes}
                   </p>
                 )}
 
-                {/* Action Buttons */}
-                <div className="flex items-center justify-between pt-2 border-t border-brand-border/60">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-brand-muted">Stato:</span>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[var(--border-subtle)]">
+                  <div className="flex items-center gap-2">
+                    <label className="text-xs text-[var(--fg-muted)]">Stato:</label>
                     <select
                       value={sub.status}
                       onChange={(e) => onUpdateStatus(sub.id, e.target.value as SubscriptionStatus)}
-                      className="rounded border border-brand-border bg-[#090a0c] px-2 py-0.5 text-xs text-white focus:border-brand-blue focus:outline-none"
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs text-[var(--fg-primary)] focus:border-[var(--accent)] focus:outline-none"
                     >
                       {SUBSCRIPTION_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -792,22 +732,20 @@ export const SubscriptionsView: React.FC<SubscriptionsViewProps> = ({
                     </select>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
                       onClick={() => openEmailModal(sub)}
-                      className="flex items-center gap-1.5 rounded bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 px-2.5 py-1 text-xs font-bold transition-colors"
-                      title={`Invia email a ${sub.email}`}
+                      className="flex items-center gap-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--accent-fg)] px-3 py-1.5 text-xs font-semibold transition-colors"
                     >
-                      <Mail className="h-3.5 w-3.5 text-blue-400" />
+                      <Mail className="h-3.5 w-3.5" />
                       <span>Invia Email</span>
                     </button>
 
                     <button
                       onClick={() => openEditModal(sub)}
-                      className="flex items-center gap-1 rounded border border-brand-border bg-[#090a0c] hover:bg-gray-800 text-gray-200 px-2 py-1 text-xs transition-colors"
-                      title="Modifica abbonamento"
+                      className="flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-chrome)] hover:bg-[var(--bg-raised)] text-[var(--fg-secondary)] hover:text-[var(--fg-primary)] px-2.5 py-1.5 text-xs font-medium transition-colors"
                     >
-                      <Edit2 className="h-3 w-3" />
+                      <Edit2 className="h-3.5 w-3.5" />
                       <span>Modifica</span>
                     </button>
 

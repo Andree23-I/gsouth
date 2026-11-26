@@ -27,8 +27,7 @@ interface ColumnConfig {
   id: LeadStatus;
   title: string;
   icon: React.ReactNode;
-  headerBorder: string;
-  badgeStyle: string;
+  accentDot: string;
 }
 
 const COLUMNS: ColumnConfig[] = [
@@ -36,43 +35,37 @@ const COLUMNS: ColumnConfig[] = [
     id: 'da_contattare',
     title: 'Da Contattare',
     icon: <Inbox className="h-3.5 w-3.5 text-amber-400" />,
-    headerBorder: 'border-t-2 border-t-amber-400',
-    badgeStyle: 'bg-amber-400/10 text-amber-400 border border-amber-400/30',
+    accentDot: 'bg-amber-400',
   },
   {
     id: 'contattato',
     title: 'Contattato',
-    icon: <Send className="h-3.5 w-3.5 text-brand-blue" />,
-    headerBorder: 'border-t-2 border-t-brand-blue',
-    badgeStyle: 'bg-brand-blue/10 text-brand-blue border border-brand-blue/30',
+    icon: <Send className="h-3.5 w-3.5 text-[#1c9cf0]" />,
+    accentDot: 'bg-[#1c9cf0]',
   },
   {
     id: 'interessato',
     title: 'Interessato',
     icon: <MessageCircle className="h-3.5 w-3.5 text-cyan-400" />,
-    headerBorder: 'border-t-2 border-t-cyan-400',
-    badgeStyle: 'bg-cyan-400/10 text-cyan-400 border border-cyan-400/30',
+    accentDot: 'bg-cyan-400',
   },
   {
     id: 'bozza_inviata',
     title: 'Bozza Inviata',
     icon: <Palette className="h-3.5 w-3.5 text-purple-400" />,
-    headerBorder: 'border-t-2 border-t-purple-400',
-    badgeStyle: 'bg-purple-400/10 text-purple-400 border border-purple-400/30',
+    accentDot: 'bg-purple-400',
   },
   {
     id: 'chiuso',
-    title: 'Chiuso (Won)',
+    title: 'Chiuso (Vinto)',
     icon: <CheckCircle className="h-3.5 w-3.5 text-emerald-400" />,
-    headerBorder: 'border-t-2 border-t-emerald-400',
-    badgeStyle: 'bg-emerald-400/10 text-emerald-400 border border-emerald-400/30',
+    accentDot: 'bg-emerald-400',
   },
   {
     id: 'rifiutato',
-    title: 'Rifiutato',
-    icon: <XCircle className="h-3.5 w-3.5 text-gray-500" />,
-    headerBorder: 'border-t-2 border-t-gray-600',
-    badgeStyle: 'bg-gray-700/20 text-gray-400 border border-gray-700',
+    title: 'Archiviato / No',
+    icon: <XCircle className="h-3.5 w-3.5 text-zinc-500" />,
+    accentDot: 'bg-zinc-500',
   },
 ];
 
@@ -86,28 +79,28 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
 }) => {
   if (leads.length === 0) {
     return (
-      <div className="h-full w-full flex flex-col items-center justify-center rounded-xl border border-dashed border-brand-border bg-brand-card p-8 text-center">
-        <div className="rounded-full bg-brand-blue/10 p-3 text-brand-blue mb-2">
+      <div className="h-full w-full flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 bg-[#0e1015] p-8 text-center">
+        <div className="rounded-full bg-[#1c9cf0]/10 p-3 text-[#1c9cf0] mb-3">
           <Inbox className="h-6 w-6" />
         </div>
-        <h3 className="text-sm font-bold text-white">Nessuna attività presente</h3>
-        <p className="text-xs text-brand-muted max-w-sm mt-0.5 mb-4">
-          Tutto azzerato. Puoi aggiungere una nuova azienda o ripristinare i 17 lead di Salerno.
+        <h3 className="text-sm font-bold text-white">Nessuna attività trovata</h3>
+        <p className="text-xs text-zinc-400 max-w-sm mt-1 mb-4">
+          Puoi aggiungere una nuova azienda, cercarne sulla mappa oppure ripristinare i 17 contatti iniziali di Salerno.
         </p>
         <div className="flex items-center gap-2">
           {onOpenAddModal && (
             <button
               onClick={onOpenAddModal}
-              className="flex items-center gap-1 rounded-md bg-brand-blue px-3 py-1.5 text-xs font-bold text-black shadow-neo-blue hover:bg-brand-hover"
+              className="flex items-center gap-1.5 rounded-lg bg-[#1c9cf0] px-3.5 py-2 text-xs font-bold text-black hover:bg-[#1a8cd8]"
             >
               <PlusCircle className="h-3.5 w-3.5" />
-              <span>Aggiungi Azienda</span>
+              <span>Nuova Azienda</span>
             </button>
           )}
           {onResetData && (
             <button
               onClick={onResetData}
-              className="flex items-center gap-1 rounded-md border border-brand-border bg-[#090a0c] px-3 py-1.5 text-xs font-semibold text-gray-300 hover:text-amber-400 transition-colors"
+              className="flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#14171d] px-3.5 py-2 text-xs font-semibold text-zinc-300 hover:text-amber-300 transition-colors"
             >
               <RotateCcw className="h-3.5 w-3.5 text-amber-400" />
               <span>Ripristina 17 Lead</span>
@@ -119,33 +112,33 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   }
 
   return (
-    <div className="h-full w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5 overflow-hidden">
+    <div className="h-full w-full flex gap-3 overflow-x-auto pb-1">
       {COLUMNS.map((col) => {
         const columnLeads = leads.filter((l) => l.status === col.id);
 
         return (
           <div
             key={col.id}
-            className={`h-full flex flex-col rounded-xl border border-brand-border bg-[#0d0f12] ${col.headerBorder} overflow-hidden shadow-sm`}
+            className="h-full w-[265px] xl:flex-1 xl:min-w-[230px] shrink-0 flex flex-col rounded-xl border border-white/[0.07] bg-[#0e1015] overflow-hidden"
           >
             {/* Column Header */}
-            <div className="shrink-0 flex items-center justify-between px-3 py-2 border-b border-brand-border/60 bg-[#090a0c]">
-              <div className="flex items-center gap-1.5">
-                {col.icon}
-                <span className="font-bold text-xs text-white truncate">
+            <div className="shrink-0 flex items-center justify-between px-3.5 py-2.5 border-b border-white/[0.06] bg-[#11141a]">
+              <div className="flex items-center gap-2">
+                <span className={`h-2 w-2 rounded-full ${col.accentDot}`} />
+                <span className="font-semibold text-xs text-zinc-100 truncate">
                   {col.title}
                 </span>
               </div>
-              <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${col.badgeStyle}`}>
+              <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] font-semibold text-zinc-400">
                 {columnLeads.length}
               </span>
             </div>
 
-            {/* Column Cards (internal scroll only, never scrolls main page!) */}
-            <div className="flex-1 min-h-0 overflow-y-auto p-1.5 space-y-2 scrollbar-thin">
+            {/* Column Cards */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-2">
               {columnLeads.length === 0 ? (
-                <div className="h-28 flex items-center justify-center rounded-lg border border-dashed border-brand-border/40 text-[11px] text-brand-muted">
-                  Nessuna
+                <div className="h-24 flex items-center justify-center rounded-lg border border-dashed border-white/[0.06] text-[11px] text-zinc-600">
+                  Vuota
                 </div>
               ) : (
                 columnLeads.map((lead) => (

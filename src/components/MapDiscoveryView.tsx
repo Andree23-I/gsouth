@@ -763,38 +763,38 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
   const unaddedDiscoveredCount = discoveredList.filter((b) => !addedDiscoverIds.has(b.tempId)).length;
 
   return (
-    <div className="h-full w-full flex flex-col rounded-xl border border-brand-border bg-[#0d0f12] overflow-hidden">
-      {/* Top Toolbar */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-brand-border bg-[#121417]">
-        {/* Left: Status Filters + Category Chips */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <div className="flex items-center rounded-lg border border-brand-border bg-[#090a0c] p-0.5 text-[11px]">
+    <div className="h-full w-full flex flex-col rounded-xl border border-white/[0.08] bg-[#0e1015] overflow-hidden">
+      {/* Clean Top Toolbar */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-white/[0.06] bg-[#11141a]">
+        {/* Left: Status Filter + Category */}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-lg border border-white/[0.08] bg-[#090a0c] p-0.5 text-[11px]">
             <button
               onClick={() => setLeadFilterMode('da_contattare')}
-              className={`px-2.5 py-1 rounded-md font-bold transition-colors ${
+              className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
                 leadFilterMode === 'da_contattare'
                   ? 'bg-amber-500 text-black'
-                  : 'text-gray-400 hover:text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              📌 Da Contattare ({toContactCount})
+              Da Contattare ({toContactCount})
             </button>
             <button
               onClick={() => setLeadFilterMode('all')}
-              className={`px-2.5 py-1 rounded-md font-bold transition-colors ${
+              className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
                 leadFilterMode === 'all'
-                  ? 'bg-brand-blue text-black'
-                  : 'text-gray-400 hover:text-white'
+                  ? 'bg-[#1c9cf0] text-black'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               Tutti ({leads.length})
             </button>
             <button
               onClick={() => setLeadFilterMode('in_corso')}
-              className={`px-2.5 py-1 rounded-md font-bold transition-colors ${
+              className={`px-2.5 py-1 rounded-md font-semibold transition-colors ${
                 leadFilterMode === 'in_corso'
                   ? 'bg-cyan-500 text-black'
-                  : 'text-gray-400 hover:text-white'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
               In Corso
@@ -804,38 +804,36 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="rounded-lg border border-brand-border bg-[#090a0c] px-2.5 py-1 text-[11px] font-semibold text-gray-200 focus:border-brand-blue focus:outline-none"
+            className="rounded-lg border border-white/[0.08] bg-[#090a0c] px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 focus:border-[#1c9cf0] focus:outline-none"
           >
-            <option value="all">Tutte le Categorie</option>
-            <option value="Ristorazione & Food">🍕 Ristorazione & Food</option>
-            <option value="Fotografi & Wedding">📸 Fotografi & Wedding</option>
-            <option value="Barber & Beauty">💈 Barber & Beauty</option>
-            <option value="Salute & Fisioterapia">🩺 Salute & Fisioterapia</option>
-            <option value="Fitness & CrossFit">🏋️ Fitness & CrossFit</option>
-            <option value="Studi Professionali">💼 Studi Professionali</option>
+            <option value="all">Tutte le categorie</option>
+            <option value="Ristorazione & Food">Ristorazione &amp; Food</option>
+            <option value="Fotografi & Wedding">Fotografi &amp; Wedding</option>
+            <option value="Barber & Beauty">Barber &amp; Beauty</option>
+            <option value="Salute & Fisioterapia">Salute &amp; Fisioterapia</option>
+            <option value="Fitness & CrossFit">Fitness &amp; CrossFit</option>
+            <option value="Studi Professionali">Studi Professionali</option>
           </select>
 
           {isGeocoding && (
-            <span className="flex items-center gap-1 text-[10px] text-cyan-400 px-2 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/20">
+            <span className="flex items-center gap-1 text-[10px] text-cyan-400">
               <Loader2 className="h-3 w-3 animate-spin" />
-              Geolocalizzazione...
+              Posizionamento...
             </span>
           )}
         </div>
 
-        {/* Right: Map Controls + BIG "Cerca Altre Aziende Simili" Button */}
+        {/* Right: Map Style + Center + Search Trigger */}
         <div className="flex flex-wrap items-center gap-2 ml-auto">
-          {/* Map Style Selector */}
-          <div className="hidden sm:flex items-center rounded-lg border border-brand-border bg-[#090a0c] p-0.5 text-[11px]">
-            <Layers className="h-3.5 w-3.5 text-gray-400 mx-1.5" />
+          <div className="hidden sm:flex items-center rounded-lg border border-white/[0.08] bg-[#090a0c] p-0.5 text-[11px]">
             {(Object.keys(TILE_LAYERS) as MapTileTheme[]).map((key) => (
               <button
                 key={key}
                 onClick={() => setTileTheme(key)}
-                className={`px-2 py-0.5 rounded font-semibold transition-colors ${
+                className={`px-2 py-1 rounded-md font-medium transition-colors ${
                   tileTheme === key
                     ? 'bg-white/15 text-white'
-                    : 'text-gray-400 hover:text-white'
+                    : 'text-zinc-400 hover:text-white'
                 }`}
               >
                 {TILE_LAYERS[key].label}
@@ -845,14 +843,13 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
 
           <button
             onClick={fitAllVisibleMarkers}
-            className="flex items-center gap-1 rounded-lg border border-brand-border bg-[#090a0c] hover:bg-white/5 px-2.5 py-1.5 text-[11px] font-semibold text-gray-200 transition-colors"
+            className="flex items-center gap-1 rounded-lg border border-white/[0.08] bg-[#090a0c] hover:bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 transition-colors"
             title="Centra mappa su tutti i punti"
           >
-            <Crosshair className="h-3.5 w-3.5 text-brand-blue" />
-            <span className="hidden md:inline">Centra Mappa</span>
+            <Crosshair className="h-3.5 w-3.5 text-[#1c9cf0]" />
+            <span className="hidden md:inline">Centra</span>
           </button>
 
-          {/* Main CTA: Cerca Altre Aziende Simili */}
           <button
             onClick={() => {
               if (!showDiscoverBar) {
@@ -862,179 +859,189 @@ export const MapDiscoveryView: React.FC<MapDiscoveryViewProps> = ({
               }
             }}
             disabled={isDiscovering}
-            className="flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 px-3 py-1.5 text-xs font-black text-black shadow-neo-green transition-all"
+            className="flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 px-3 py-1.5 text-xs font-bold text-black transition-colors"
           >
             {isDiscovering ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            <span>Cerca Altre Aziende Simili</span>
+            <span>Cerca Nuove Aziende</span>
           </button>
         </div>
       </div>
 
-      {/* Expandable Search Config Strip for "Cerca Altre Aziende Simili" */}
+      {/* Structured Search Config Drawer Bar */}
       {showDiscoverBar && (
-        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-emerald-950/25 border-b border-emerald-500/30 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-bold text-emerald-300 flex items-center gap-1">
-              <Building2 className="h-3.5 w-3.5" />
-              Cerca aziende reali sulla mappa:
-            </span>
+        <div className="shrink-0 p-3 bg-[#101614] border-b border-emerald-500/25 space-y-2.5 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                Categoria
+              </label>
+              <select
+                value={discoverCategory}
+                onChange={(e) => setDiscoverCategory(e.target.value as LeadCategory | 'auto')}
+                className="w-full rounded-lg border border-white/10 bg-[#090a0c] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+              >
+                {CATEGORY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <select
-              value={discoverCategory}
-              onChange={(e) => setDiscoverCategory(e.target.value as LeadCategory | 'auto')}
-              className="rounded-md border border-emerald-500/30 bg-[#090a0c] px-2 py-1 text-[11px] text-white focus:border-emerald-400 focus:outline-none"
-            >
-              {CATEGORY_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-
-            <input
-              type="text"
-              value={customQuery}
-              onChange={(e) => setCustomQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleDiscoverSimilar();
-              }}
-              placeholder="Nome o parola chiave (opz.)..."
-              className="w-44 rounded-md border border-emerald-500/30 bg-[#090a0c] px-2.5 py-1 text-[11px] text-white placeholder-gray-500 focus:border-emerald-400 focus:outline-none"
-              title="Lascia vuoto per cercare per categoria, oppure scrivi es. 'pizzeria', 'bar', 'osteopata' o il nome di un locale"
-            />
-
-            <select
-              value={discoverAreaId}
-              onChange={(e) => {
-                setDiscoverAreaId(e.target.value);
-                setUseViewportCenter(false);
-              }}
-              disabled={useViewportCenter}
-              className="rounded-md border border-emerald-500/30 bg-[#090a0c] px-2 py-1 text-[11px] text-white focus:border-emerald-400 focus:outline-none disabled:opacity-50"
-            >
-              {SEARCH_AREAS.map((area) => (
-                <option key={area.id} value={area.id}>
-                  📍 {area.label}
-                </option>
-              ))}
-            </select>
-
-            <label className="flex items-center gap-1.5 text-[11px] text-gray-200 cursor-pointer select-none px-2 py-1 rounded bg-[#090a0c] border border-brand-border">
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                Parola chiave / Nome (opzionale)
+              </label>
               <input
-                type="checkbox"
-                checked={useViewportCenter}
-                onChange={(e) => setUseViewportCenter(e.target.checked)}
-                className="accent-emerald-500"
+                type="text"
+                value={customQuery}
+                onChange={(e) => setCustomQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleDiscoverSimilar();
+                }}
+                placeholder="Es. bar, pizzeria, osteopata..."
+                className="w-full rounded-lg border border-white/10 bg-[#090a0c] px-2.5 py-1.5 text-xs text-white placeholder-zinc-500 focus:border-emerald-400 focus:outline-none"
               />
-              <span>Inquadratura attuale</span>
-            </label>
+            </div>
 
-            <select
-              value={websiteFilter}
-              onChange={(e) =>
-                setWebsiteFilter(e.target.value as 'all' | 'without_website' | 'with_website')
-              }
-              className={`rounded-md border px-2 py-1 text-[11px] font-bold focus:outline-none ${
-                websiteFilter === 'without_website'
-                  ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
-                  : websiteFilter === 'with_website'
-                    ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
-                    : 'border-emerald-500/30 bg-[#090a0c] text-gray-200'
-              }`}
-              title="Scegli se cercare attività senza sito, con sito o tutte"
-            >
-              <option value="all">🔍 Tutte (Con e Senza Sito Web)</option>
-              <option value="without_website">🔥 Solo Senza Sito Web</option>
-              <option value="with_website">🌐 Solo Con Sito Web (Redesign)</option>
-            </select>
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                Zona / Raggio
+              </label>
+              <select
+                value={discoverAreaId}
+                onChange={(e) => {
+                  setDiscoverAreaId(e.target.value);
+                  setUseViewportCenter(false);
+                }}
+                disabled={useViewportCenter}
+                className="w-full rounded-lg border border-white/10 bg-[#090a0c] px-2.5 py-1.5 text-xs text-white focus:border-emerald-400 focus:outline-none disabled:opacity-50"
+              >
+                {SEARCH_AREAS.map((area) => (
+                  <option key={area.id} value={area.id}>
+                    {area.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-            <button
-              type="button"
-              onClick={() => setShowKeyConfig((v) => !v)}
-              className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded border transition-colors ${
-                tomtomApiKey.trim() || googleApiKey.trim()
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                  : 'bg-[#090a0c] text-gray-300 border-brand-border hover:border-emerald-400'
-              }`}
-              title="Collega TomTom Search API (gratis senza carta) o Google Places API"
-            >
-              <KeyRound className="h-3 w-3" />
-              <span>
-                {tomtomApiKey.trim()
-                  ? 'TomTom Attivo ✓'
-                  : googleApiKey.trim()
-                    ? 'Google Maps Attivo ✓'
-                    : 'Collega API Ricerca (TomTom)'}
-              </span>
-            </button>
+            <div>
+              <label className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
+                Filtro Sito Web
+              </label>
+              <select
+                value={websiteFilter}
+                onChange={(e) =>
+                  setWebsiteFilter(e.target.value as 'all' | 'without_website' | 'with_website')
+                }
+                className="w-full rounded-lg border border-white/10 bg-[#090a0c] px-2.5 py-1.5 text-xs font-medium text-white focus:border-emerald-400 focus:outline-none"
+              >
+                <option value="all">Tutte (Con e Senza Sito Web)</option>
+                <option value="without_website">Solo Senza Sito Web</option>
+                <option value="with_website">Solo Con Sito Web (Redesign)</option>
+              </select>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 ml-auto">
-            <a
-              href={`https://www.google.com/maps/search/${encodeURIComponent(
-                `${discoverCategory === 'auto' ? 'attività commerciali' : discoverCategory} ${
-                  (SEARCH_AREAS.find((a) => a.id === discoverAreaId)?.label || 'Salerno').split('(')[0].trim()
-                }`
-              )}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden xl:flex items-center gap-1 rounded-md border border-brand-border bg-[#090a0c] hover:bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-gray-200"
-              title="Apri la stessa ricerca su Google Maps"
-            >
-              <ExternalLink className="h-3 w-3 text-blue-400" />
-              <span>Apri in Google Maps</span>
-            </a>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={useViewportCenter}
+                  onChange={(e) => setUseViewportCenter(e.target.checked)}
+                  className="accent-emerald-500"
+                />
+                <span>Usa centro attuale della mappa</span>
+              </label>
 
-            <button
-              onClick={handleDiscoverSimilar}
-              disabled={isDiscovering}
-              className="flex items-center gap-1.5 rounded-md bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 px-3 py-1 text-xs font-black text-black"
-            >
-              {isDiscovering ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>Ricerca in corso...</span>
-                </>
-              ) : (
-                <>
-                  <Search className="h-3.5 w-3.5" />
-                  <span>Avvia Ricerca</span>
-                </>
-              )}
-            </button>
-            <button
-              onClick={() => setShowDiscoverBar(false)}
-              className="p-1 text-gray-400 hover:text-white"
-              title="Chiudi barra ricerca"
-            >
-              <X className="h-4 w-4" />
-            </button>
+              <button
+                type="button"
+                onClick={() => setShowKeyConfig((v) => !v)}
+                className={`flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-lg border transition-colors ${
+                  tomtomApiKey.trim() || googleApiKey.trim()
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-[#090a0c] text-zinc-300 border-white/10 hover:border-emerald-400'
+                }`}
+              >
+                <KeyRound className="h-3 w-3" />
+                <span>
+                  {tomtomApiKey.trim()
+                    ? 'API TomTom attiva ✓'
+                    : googleApiKey.trim()
+                      ? 'API Google attiva ✓'
+                      : 'Imposta API (TomTom / Google)'}
+                </span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <a
+                href={`https://www.google.com/maps/search/${encodeURIComponent(
+                  `${customQuery.trim() || (discoverCategory === 'auto' ? 'attività commerciali' : discoverCategory)} ${
+                    (SEARCH_AREAS.find((a) => a.id === discoverAreaId)?.label || 'Salerno').split('(')[0].trim()
+                  }`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:flex items-center gap-1 rounded-lg border border-white/10 bg-[#090a0c] hover:bg-white/5 px-2.5 py-1.5 text-[11px] font-medium text-zinc-300"
+              >
+                <ExternalLink className="h-3 w-3 text-[#1c9cf0]" />
+                <span>Apri su Google Maps</span>
+              </a>
+
+              <button
+                onClick={handleDiscoverSimilar}
+                disabled={isDiscovering}
+                className="flex items-center gap-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 px-3.5 py-1.5 text-xs font-bold text-black"
+              >
+                {isDiscovering ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Ricerca...</span>
+                  </>
+                ) : (
+                  <>
+                    <Search className="h-3.5 w-3.5" />
+                    <span>Avvia Ricerca</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                onClick={() => setShowDiscoverBar(false)}
+                className="rounded-lg p-1.5 text-zinc-400 hover:bg-white/5 hover:text-white"
+                title="Chiudi"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {showKeyConfig && (
-            <div className="w-full mt-1 pt-2 border-t border-emerald-500/20 grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px]">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-emerald-300 font-bold">🧭 TomTom API Key (Gratis, 0 carte):</span>
+            <div className="pt-2 border-t border-white/10 grid grid-cols-1 lg:grid-cols-2 gap-2 text-[11px]">
+              <div className="flex items-center gap-2">
+                <span className="text-emerald-300 font-semibold whitespace-nowrap">TomTom API:</span>
                 <input
                   type="password"
                   value={tomtomApiKey}
                   onChange={(e) => handleSaveTomTomKey(e.target.value)}
-                  placeholder="Incolla chiave TomTom (2.500/giorno gratis)..."
-                  className="flex-1 min-w-[200px] rounded-md border border-emerald-500/40 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-emerald-400 focus:outline-none"
+                  placeholder="Incolla chiave TomTom (2.500/giorno gratis, 0 carte)..."
+                  className="flex-1 rounded-lg border border-white/10 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-emerald-400 focus:outline-none"
                 />
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-blue-300 font-bold">🔑 Google Places API (Opzionale):</span>
+              <div className="flex items-center gap-2">
+                <span className="text-blue-300 font-semibold whitespace-nowrap">Google Places:</span>
                 <input
                   type="password"
                   value={googleApiKey}
                   onChange={(e) => handleSaveGoogleKey(e.target.value)}
-                  placeholder="Oppure incolla AIzaSy... (Google Cloud)"
-                  className="flex-1 min-w-[200px] rounded-md border border-blue-500/40 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-blue-400 focus:outline-none"
+                  placeholder="Oppure AIzaSy... (Google Cloud)"
+                  className="flex-1 rounded-lg border border-white/10 bg-[#090a0c] px-2.5 py-1 text-xs text-white font-mono focus:border-blue-400 focus:outline-none"
                 />
               </div>
             </div>

@@ -33,7 +33,7 @@ import {
   deleteSubscriptionFromSupabase,
   updateSubscriptionStatusInSupabase,
 } from '../lib/db';
-import { CompactHeader } from '../components/CompactHeader';
+import { AppSidebar, MainTab } from '../components/AppSidebar';
 import { KanbanBoard } from '../components/KanbanBoard';
 import { TableView } from '../components/TableView';
 import { InboundRequestsView } from '../components/InboundRequestsView';
@@ -43,6 +43,8 @@ import { LeadDrawer } from '../components/LeadDrawer';
 import { AddLeadModal } from '../components/AddLeadModal';
 import { TemplatesModal } from '../components/TemplatesModal';
 import { ExportImportModal } from '../components/ExportImportModal';
+import { formatCurrency } from '../lib/utils';
+import { Search, X, LayoutGrid, ListFilter } from 'lucide-react';
 
 const MapDiscoveryView = dynamic(
   () => import('../components/MapDiscoveryView').then((mod) => mod.MapDiscoveryView),
@@ -58,7 +60,7 @@ const MapDiscoveryView = dynamic(
 
 export default function CrmDashboardPage() {
   const [mounted, setMounted] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState<'outbound' | 'map' | 'email' | 'inbound' | 'subscriptions'>('outbound');
+  const [activeMainTab, setActiveMainTab] = useState<MainTab>('outbound');
 
   // Outbound Leads
   const [leads, setLeads] = useState<CompanyLead[]>(INITIAL_LEADS);
@@ -387,34 +389,144 @@ export default function CrmDashboardPage() {
     });
   }, [leads, searchQuery, selectedCategory]);
 
+  const toContactCount = useMemo(
+    () => leads.filter((l) => l.status === 'da_contattare').length,
+    [leads]
+  );
+
+  const totalPipelineValue = useMemo(
+    () =>
+      leads.reduce((sum, l) => (l.status !== 'rifiutato' ? sum + (l.estimatedValue || 0) : sum), 0),
+    [leads]
+  );
+
+  const sectionMeta: Record<MainTab, { title: string; subtitle: string }> = {
+    outbound: {
+      title: 'Pipeline Aziende',
+      subtitle: `${leads.length} attività totali · Valore stimato ${formatCurrency(totalPipelineValue)}`,
+    },
+    map: {
+      title: 'Mappa & Scopri Aziende',
+      subtitle: 'Visualizza i contatti su mappa e trova nuove attività simili in zona',
+    },
+    email: {
+      title: 'Invio Email Diretto',
+      subtitle: `${toContactCount} aziende pronte da contattare con Aruba SMTP o Gmail`,
+    },
+    inbound: {
+      title: 'Richieste Bozze dal Sito',
+      subtitle: 'Richieste in tempo reale dal form di southdv.studio',
+    },
+    subscriptions: {
+      title: 'Abbonamenti & MRR',
+      subtitle: `${subMetrics.activeCount} piani attivi · ${formatCurrency(subMetrics.mrr)}/mese`,
+    },
+  };
+
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#090a0c] text-white flex flex-col" suppressHydrationWarning>
-      {/* Compact Header with Tabs: Outbound vs Inbound */}
-      <CompactHeader
-        leads={leads}
-        dailyCount={dailyCount}
-        onIncrementDaily={handleIncrementDaily}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        selectedCategory={selectedCategory}
-        onCategoryChange={setSelectedCategory}
-        viewMode={viewMode}
-        onViewModeChange={setViewMode}
-        onOpenAddModal={() => setIsAddModalOpen(true)}
-        onOpenTemplatesModal={() => setIsTemplatesModalOpen(true)}
-        onResetData={handleResetData}
-        onClearAll={handleClearAll}
-        cloudStatus={cloudStatus}
-        activeMainTab={activeMainTab}
-        onMainTabChange={setActiveMainTab}
+    <div className="h-screen w-screen overflow-hidden bg-[#090a0c] text-white flex flex-col lg:flex-row" suppressHydrationWarning>
+      {/* Clean Left Navigation Sidebar (responsive top bar on mobile) */}
+      <AppSidebar
+        activeTab={activeMainTab}
+        onTabChange={setActiveMainTab}
+        totalLeads={leads.length}
+        toContactCount={toContactCount}
         inboundCount={inboundDrafts.length}
         newInboundCount={newInboundCount}
         activeSubscriptionsCount={subMetrics.activeCount}
         mrrTotal={subMetrics.mrr}
+        dailyCount={dailyCount}
+        onIncrementDaily={handleIncrementDaily}
+        cloudStatus={cloudStatus}
+        onOpenAddModal={() => setIsAddModalOpen(true)}
+        onOpenTemplatesModal={() => setIsTemplatesModalOpen(true)}
+        onOpenExportModal={() => setIsExportModalOpen(true)}
+        onResetData={handleResetData}
+        onClearAll={handleClearAll}
       />
 
-      {/* Main View Area: Takes 100% remaining height, zero page scroll */}
-      <main className="flex-1 min-h-0 p-2.5 sm:p-3 overflow-hidden">
+      {/* Right Workspace Column */}
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
+        {/* Clean Contextual Top Bar */}
+        <header className="shrink-0 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-white/[0.06] bg-[#0b0d11]">
+          <div className="min-w-0">
+            <h1 className="text-sm sm:text-base font-bold text-white truncate">
+              {sectionMeta[activeMainTab].title}
+            </h1>
+            <p className="text-[11px] text-zinc-400 truncate">
+              {sectionMeta[activeMainTab].subtitle}
+            </p>
+          </div>
+
+          {activeMainTab === 'outbound' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Search */}
+              <div className="relative w-44 sm:w-56">
+                <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cerca nome o zona..."
+                  className="w-full rounded-lg border border-white/[0.08] bg-[#12151b] py-1.5 pl-8 pr-7 text-xs text-white placeholder-zinc-500 focus:border-[#1c9cf0] focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Clean Category Dropdown */}
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="rounded-lg border border-white/[0.08] bg-[#12151b] px-2.5 py-1.5 text-xs font-medium text-zinc-200 focus:border-[#1c9cf0] focus:outline-none"
+              >
+                <option value="all">Tutte le categorie</option>
+                <option value="Ristorazione & Food">Ristorazione &amp; Food</option>
+                <option value="Fotografi & Wedding">Fotografi &amp; Wedding</option>
+                <option value="Barber & Beauty">Barber &amp; Beauty</option>
+                <option value="Salute & Fisioterapia">Salute &amp; Fisioterapia</option>
+                <option value="Fitness & CrossFit">Fitness &amp; CrossFit</option>
+                <option value="Studi Professionali">Studi Professionali</option>
+                <option value="Altro">Altro</option>
+              </select>
+
+              {/* View Mode Switch */}
+              <div className="flex items-center rounded-lg border border-white/[0.08] bg-[#12151b] p-0.5">
+                <button
+                  onClick={() => setViewMode('kanban')}
+                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                    viewMode === 'kanban'
+                      ? 'bg-[#1c9cf0] text-black font-semibold'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Bacheca</span>
+                </button>
+                <button
+                  onClick={() => setViewMode('table')}
+                  className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                    viewMode === 'table'
+                      ? 'bg-[#1c9cf0] text-black font-semibold'
+                      : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  <ListFilter className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Lista</span>
+                </button>
+              </div>
+            </div>
+          )}
+        </header>
+
+        {/* Main View Area */}
+        <main className="flex-1 min-h-0 p-3 sm:p-4 overflow-hidden">
         {activeMainTab === 'outbound' ? (
           viewMode === 'kanban' ? (
             <KanbanBoard
@@ -467,7 +579,8 @@ export default function CrmDashboardPage() {
             onConvertToSubscription={handleConvertInboundToSubscription}
           />
         )}
-      </main>
+        </main>
+      </div>
 
       {/* Drawer */}
       <LeadDrawer
